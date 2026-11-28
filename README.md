@@ -8,12 +8,13 @@ Netlify üzerinde ücretsiz çalışır: sunucu ve veritabanı gerekmez.
 ```
 public/                  → Yayındaki site
   index.html, app.js     → Müşterinin gördüğü menü (QR ile açılan sayfa)
+  site/                  → Kampanya, etkinlik ve teklif formu kodları
   admin.html             → Yönetim paneli (/admin)
   admin/                 → Panelin kodları (her sekme ayrı dosya)
   css/                   → Tasarım (renkler css/tokens.css en üstünde)
   brand/                 → Logo dosyaları
   menu.js                → Başlangıç menüsü (panelden ilk kayıttan sonra kullanılmaz)
-netlify/functions/       → Backend: giriş, menü kaydetme, fotoğraf yükleme
+netlify/functions/       → Backend: giriş, menü, fotoğraf, kampanya, etkinlik, talepler
 netlify/lib/             → Ortak kodlar (oturum, doğrulama, veri deposu)
 tests/                   → Otomatik testler
 assets/                  → Logonun orijinal dosyası (sitede yayınlanmaz)
@@ -60,6 +61,21 @@ Kafe adı, slogan, adres, telefon ve saatler **Ayarlar** sekmesinde.
 - Fotoğrafı olmayan ürün menüde sadece yazı olarak görünür.
 - Değişiklik **Kaydet ve Yayınla**'ya basınca menüye yansır.
 Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanır.
+
+### Kampanyalar
+- **Kampanyalar** sekmesi → **+ Yeni kampanya** → başlık, açıklama, bitiş tarihi (ve istersen saati), isteğe bağlı görsel → **Kaydet**.
+- Kampanya sitenin girişinde kart olarak görünür; bitiş zamanı gelince **kendiliğinden** kalkar.
+- Sırayı ↑ ↓ ile değiştirebilirsin. Aktif kampanya yoksa sitede bu bölüm hiç görünmez.
+
+### Etkinlikler (canlı müzik takvimi)
+- **Etkinlikler** sekmesi → **+ Yeni etkinlik** → başlık (ör. "Cuma akşamı: Türkü gecesi"), tarih, başlangıç saati → **Kaydet**.
+- Bitiş saati yazarsan o saatte, yazmazsan ertesi sabah 05:00'te sitede kendiliğinden kalkar.
+
+### Organizasyon talepleri
+- Sitedeki **Organizasyon için teklif al** düğmesiyle gelen talepler **Talepler** sekmesine düşer.
+  Sekme başlığındaki sayı, henüz aranmamış talep sayısıdır.
+- **Ara** düğmesiyle telefondan doğrudan arayabilirsin. Aradıktan sonra **Arandı olarak işaretle**.
+- Talepler sen silene kadar saklanır. Formdaki KVKK metninde görünen işletme adını **Ayarlar**'dan değiştirebilirsin.
 
 ## Şifre değiştirme
 
