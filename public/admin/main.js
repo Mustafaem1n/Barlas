@@ -2,11 +2,13 @@
 import { $, api, session, setStatus, onUnauthorized, registerTab, showTab, activeTab, anyDirty } from './core.js';
 import { menuState } from './menu-state.js';
 import { menuTab, onInvalid } from './menu-tab.js';
+import { adisyonTab } from './adisyon-tab.js';
 import { settingsTab } from './settings-tab.js';
 import { campaignsTab } from './campaigns-tab.js';
 import { eventsTab } from './events-tab.js';
 import { requestsTab, startRequestPolling } from './requests-tab.js';
 
+registerTab(adisyonTab);
 registerTab(menuTab);
 registerTab(campaignsTab);
 registerTab(eventsTab);
@@ -24,7 +26,7 @@ function showLogin(message = '') {
 function showEditor() {
   $('#loginView').hidden = true;
   $('#editorView').hidden = false;
-  if (!activeTab()) showTab('menu');
+  if (!activeTab()) showTab('adisyon');
 }
 
 onUnauthorized(() => {
@@ -63,6 +65,8 @@ $('#loginForm').addEventListener('submit', async (e) => {
     session.set(data.token);
     $('#password').value = '';
     await enter();
+    // Oturum düştüğünde bekleyen işlemler (ör. adisyon) kaldığı yerden devam etsin.
+    window.dispatchEvent(new Event('barlas:login'));
   } catch (err) {
     $('#loginError').textContent = err.message;
   } finally {
