@@ -5,10 +5,12 @@ import { menuTab, onInvalid } from './menu-tab.js';
 import { settingsTab } from './settings-tab.js';
 import { campaignsTab } from './campaigns-tab.js';
 import { eventsTab } from './events-tab.js';
+import { requestsTab, startRequestPolling } from './requests-tab.js';
 
 registerTab(menuTab);
 registerTab(campaignsTab);
 registerTab(eventsTab);
+registerTab(requestsTab);
 registerTab(settingsTab);
 onInvalid(() => showTab('menu'));
 
@@ -31,6 +33,8 @@ onUnauthorized(() => {
     : 'Oturum süresi doldu, tekrar giriş yapın.');
 });
 
+let pollingStarted = false;
+
 async function enter() {
   // Oturum düşmeden önce kaydedilmemiş değişiklik varsa onları koru.
   if (menuState.menu && menuState.dirty) {
@@ -40,6 +44,10 @@ async function enter() {
   }
   await menuState.load();
   showEditor();
+  if (!pollingStarted) {
+    pollingStarted = true;
+    startRequestPolling();
+  }
 }
 
 $('#loginForm').addEventListener('submit', async (e) => {

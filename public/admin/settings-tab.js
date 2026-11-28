@@ -9,6 +9,7 @@ const CAFE_FIELDS = [
   ['phone', 'Telefon'],
   ['instagram', 'Instagram kullanıcı adı'],
   ['hours', 'Çalışma saatleri'],
+  ['legalName', 'KVKK metninde görünecek işletme adı'],
 ];
 
 let fieldsEl;
@@ -22,6 +23,7 @@ function render() {
       el('input', {
         type: 'text',
         value: cafe[key] || '',
+        placeholder: key === 'legalName' ? 'Boş bırakılırsa kafe adı kullanılır' : '',
         oninput: (e) => { menuState.menu.cafe[key] = e.target.value; menuState.markDirty(); },
       }),
     ])));

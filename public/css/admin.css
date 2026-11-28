@@ -309,3 +309,35 @@ body.admin {
   .lc-f-date, .lc-f-time { grid-column: span 1; }
   .lc-top .btn { width: 100%; }
 }
+
+/* ---------- Talepler ---------- */
+
+.rq-intro { margin: 0 0 12px; }
+.rq-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.rq-filter {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rq-filter.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rq-list { display: grid; gap: 4px; }
+.rq.called { opacity: 0.75; }
+.rq-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rq-type { margin: 0; font-family: var(--display); font-weight: 700; font-size: 19px; color: var(--accent-soft); overflow-wrap: anywhere; }
+.rq-when { margin: 6px 0 12px; font-weight: 600; }
+.rq-contact { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rq-call { min-height: 46px; font-size: 16px; }
+.rq-name { font-size: 15px; }
+.rq-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--text); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rq-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.rq-received { flex: 1; color: var(--muted); font-size: 13px; min-width: 160px; }
+@media (max-width: 760px) {
+  .rq-call { width: 100%; }
+}
