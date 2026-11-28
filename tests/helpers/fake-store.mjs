@@ -18,6 +18,10 @@ export function createFakeStore() {
       const entry = data.get(key);
       return entry ? { data: decode(entry, opts.type), metadata: entry.metadata } : null;
     },
+    async getMetadata(key) {
+      const entry = data.get(key);
+      return entry ? { metadata: entry.metadata } : null;
+    },
     async set(key, value, opts = {}) {
       const stored = typeof value === 'string' ? value
         : value instanceof ArrayBuffer ? value.slice(0)

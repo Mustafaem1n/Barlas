@@ -1,6 +1,6 @@
 import { store } from './store.mjs';
 import { json, isAuthed } from './auth.mjs';
-import { deleteOrphanImages } from './images.mjs';
+import { deleteOrphanImages, sweepImages } from './images.mjs';
 
 // Kampanya/etkinlik gibi süreli listeler için ortak uç nokta.
 //   GET  → herkese: yalnız süresi geçmemişler; giriş yapmış panele: hepsi
@@ -34,6 +34,7 @@ export function listHandler({ key, validate }) {
       await st.setJSON(key, items);
       try {
         await deleteOrphanImages(st, previous, items);
+        await sweepImages(st); // kaydedilmeden vazgeçilmiş eski fotoğraflar
       } catch { /* temizlik başarısız olsa da kayıt geçerli */ }
       return json(200, { items });
     }

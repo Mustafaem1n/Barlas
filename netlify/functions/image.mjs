@@ -37,7 +37,7 @@ export default async (req, context) => {
     if (body.byteLength === 0) return json(400, { error: 'Fotoğraf boş' });
 
     const id = crypto.randomBytes(12).toString('hex');
-    await st.set(`img/${id}`, body, { metadata: { type } });
+    await st.set(`img/${id}`, body, { metadata: { type, uploadedAt: new Date().toISOString() } });
     return json(201, { id, url: `/img/${id}` });
   }
 

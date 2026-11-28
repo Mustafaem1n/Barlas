@@ -21,3 +21,26 @@ export async function deleteOrphanImages(st, prevMenu, nextMenu) {
   await Promise.all(removed.map((id) => st.delete(`img/${id}`)));
   return removed;
 }
+
+const SWEEP_AGE_MS = 24 * 60 * 60 * 1000;
+const DOCS = ['menu', 'menu-yedek', 'campaigns', 'events'];
+
+// Yüklenip hiçbir yerde kullanılmayan (kaydedilmeden vazgeçilmiş) fotoğrafları siler.
+// Yeni yüklenenler 24 saat korunur: o an düzenlenip henüz kaydedilmemiş olabilirler.
+export async function sweepImages(st, now = Date.now()) {
+  const docs = await Promise.all(DOCS.map((k) => st.get(k, { type: 'json' })));
+  const used = new Set();
+  for (const d of docs) for (const id of imageIds(d)) used.add(id);
+  const { blobs } = await st.list({ prefix: 'img/' });
+  const removed = [];
+  for (const { key } of blobs) {
+    const id = key.slice(4);
+    if (used.has(id)) continue;
+    const meta = await st.getMetadata(key);
+    const at = Date.parse(meta?.metadata?.uploadedAt || '');
+    if (Number.isFinite(at) && now - at < SWEEP_AGE_MS) continue;
+    await st.delete(key);
+    removed.push(id);
+  }
+  return removed;
+}
