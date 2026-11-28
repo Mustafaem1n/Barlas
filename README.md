@@ -74,6 +74,12 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 - **Ödenenler**: o günün kapanan masaları ve günün toplamı. Gün sabah **05:00**'te değişir
   (gece 01:00'de kapanan masa önceki güne yazılır). Yanlışlıkla kapatılan masayı **Geri al** ile yeniden aç.
 - Masa sayılarını (salon ve bahçe) **Ayarlar → Masalar**'dan değiştir.
+- **Liste / Plan**: masalar ekranının üstünden kuş bakışı salon planına geçebilirsin; seçimin telefonda hatırlanır.
+  Planda masaya dokununca aynı sipariş ekranı açılır. Bahçe masaları planın altındaki şeritte.
+- **Planı düzenle**: masaları ve yerleri parmağınla/fareyle sürükle. **+ Kapı, + Kasa, + Tuvalet, + Bar, + Sahne, + Diğer**
+  ile yer ekle; bir masaya dokunup **Kare/Yuvarlak**, bir yere dokunup **Büyüt/Küçült/Sil**. Bitince **Kaydet**
+  (vazgeçmek için **İptal**). Salon masa sayısını artırırsan yeni masalar "Yerleşmemiş" şeridinde bekler:
+  düzenle modunda seçip planda koymak istediğin yere dokun. Plan bilgisayarda kurmak için daha rahattır.
 - Adisyon, menünün **yayındaki** fiyatlarını kullanır; menüyü en az bir kez **Kaydet ve Yayınla** ile kaydetmiş olmalısın.
 
 ### Kampanyalar
