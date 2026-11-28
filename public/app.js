@@ -17,7 +17,7 @@
     return e;
   }
 
-  // Kategori adından simge: panelden eklenen yeni kategoriler de uygun simge alır.
+  // Kategori adından simge: sonradan eklenen kategoriler de uygun simge alır.
   const FOLD = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
   const fold = (s) => lower(s).replace(/[çğıöşü]/g, (c) => FOLD[c]);
   const ICONS = [
@@ -89,6 +89,9 @@
       chip.href = `#${sectionId}`;
       chip.addEventListener('click', (e) => {
         e.preventDefault();
+        pinned = document.getElementById(sectionId);
+        pinnedUntil = Date.now() + 1200;
+        updateActiveChip();
         scrollToSection(sectionId);
       });
       nav.append(chip);
@@ -182,15 +185,23 @@
   }
 
   // Kaydırırken aktif kategoriyi vurgula
+  let pinned = null; // dokunulan kategori, kaydırma bitene kadar seçili kalır
+  let pinnedUntil = 0;
+
   function updateActiveChip() {
     const offset = toolbar.offsetHeight + 24;
+    const visible = sections.filter((s) => !s.classList.contains('hidden'));
     let active = null;
-    for (const s of sections) {
-      if (s.classList.contains('hidden')) continue;
+    for (const s of visible) {
       if (s.getBoundingClientRect().top - offset <= 0) active = s;
       else break;
     }
-    if (!active) active = sections.find((s) => !s.classList.contains('hidden')) || null;
+    // Sayfanın sonuna gelindiyse son kategori seçili olsun (kısa son bölümler üste çıkamaz).
+    if (visible.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      active = visible[visible.length - 1];
+    }
+    if (pinned && Date.now() < pinnedUntil) active = pinned;
+    if (!active) active = visible[0] || null;
 
     nav.querySelectorAll('.chip').forEach((chip) => {
       const isActive = active && chip.getAttribute('href') === `#${active.id}`;
