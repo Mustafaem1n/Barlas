@@ -157,10 +157,6 @@ function ensureReceipt() {
   });
   bar.append(receiptEl);
   window.addEventListener('resize', placeReceipt);
-  // Aşağı kaydırınca fiş toplanır (sabit üst çubukla birlikte içeriğin üstüne binmesin).
-  const tuck = () => receiptEl.classList.toggle('tucked', window.scrollY > 40);
-  window.addEventListener('scroll', tuck, { passive: true });
-  tuck();
   document.getElementById('tabs')?.addEventListener('scroll', placeReceipt, { passive: true });
   return receiptEl;
 }
@@ -176,7 +172,6 @@ function updateTabIndicator() {
   if (!show) {
     rc.hidden = true;
     receiptKey = '';
-    document.body.classList.remove('has-receipt');
     return;
   }
   const key = JSON.stringify([sum.items, sum.total]);
@@ -203,9 +198,6 @@ function updateTabIndicator() {
     rc.classList.add('printing');
   }
   placeReceipt();
-  // Fiş içeriğin üstünü örtmesin: içerik fişin boyu kadar aşağı iner.
-  document.body.style.setProperty('--receipt-space', `${rc.offsetHeight + 8}px`);
-  document.body.classList.add('has-receipt');
 }
 
 // Kasadaki kişi her işlemin kaydedildiğini görsün.
