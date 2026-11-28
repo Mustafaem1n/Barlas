@@ -22,6 +22,7 @@ export function validateMenu(input) {
     phone: str(c.phone, 40),
     instagram: str(c.instagram, 60).replace(/^@/, ''),
     hours: str(c.hours, 100),
+    legalName: str(c.legalName, 120), // KVKK metnindeki işletme adı (boşsa kafe adı)
   };
 
   const ids = new Set();

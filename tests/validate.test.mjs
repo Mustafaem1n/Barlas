@@ -34,3 +34,12 @@ test('mevcut kurallar: boş ürün adı ve negatif fiyat reddedilir', () => {
   assert.throws(() => validateMenu(menuWith({ name: '' })), /ürünün adı boş/);
   assert.throws(() => validateMenu(menuWith({ price: -1 })), /fiyat geçersiz/);
 });
+
+test('cafe.legalName korunur ve 120 karakterde kesilir', () => {
+  const m = menuWith();
+  m.cafe.legalName = ' Barlas Kafe Ltd. Şti. ';
+  assert.equal(validateMenu(m).cafe.legalName, 'Barlas Kafe Ltd. Şti.');
+  m.cafe.legalName = 'x'.repeat(200);
+  assert.equal(validateMenu(m).cafe.legalName.length, 120);
+  assert.equal(validateMenu(menuWith()).cafe.legalName, '');
+});
