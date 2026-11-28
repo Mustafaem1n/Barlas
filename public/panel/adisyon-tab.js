@@ -132,8 +132,12 @@ function push(op) {
 
 // Başka sekmedeyken Adisyon sekmesi ışıklanır ve altından açık masaları gösteren bir fiş çıkar.
 const RECEIPT_MAX = 5;
-let receiptEl = null;
+const RECEIPT_KEY = 'barlas_receipt_collapsed';
+let receiptEl = null; // dış kap (konumlanan)
+let paperEl = null; // fişin kendisi (dokununca Adisyon'a gider)
+let toggleEl = null; // gizle / göster sapı
 let receiptKey = '';
+let collapsed = (() => { try { return localStorage.getItem(RECEIPT_KEY) === '1'; } catch { return false; } })();
 
 function placeReceipt() {
   const btn = document.getElementById('tabbtn-adisyon');
@@ -145,16 +149,28 @@ function placeReceipt() {
   receiptEl.style.top = `${b.bottom - r.top - 1}px`;
 }
 
+function setCollapsed(on) {
+  collapsed = on;
+  try { localStorage.setItem(RECEIPT_KEY, on ? '1' : '0'); } catch { /* yok say */ }
+  receiptKey = ''; // yeniden çiz
+  updateTabIndicator();
+}
+
 function ensureReceipt() {
   if (receiptEl) return receiptEl;
   const bar = document.querySelector('.admin-bar');
   if (!bar) return null;
-  receiptEl = el('button', {
+  paperEl = el('button', {
     type: 'button',
     class: 'receipt',
-    hidden: true,
     onclick: () => document.getElementById('tabbtn-adisyon')?.click(),
   });
+  toggleEl = el('button', {
+    type: 'button',
+    class: 'receipt-toggle',
+    onclick: (e) => { e.stopPropagation(); setCollapsed(!collapsed); },
+  });
+  receiptEl = el('div', { class: 'receipt-wrap', hidden: true }, [paperEl, toggleEl]);
   bar.append(receiptEl);
   window.addEventListener('resize', placeReceipt);
   document.getElementById('tabs')?.addEventListener('scroll', placeReceipt, { passive: true });
@@ -174,13 +190,13 @@ function updateTabIndicator() {
     receiptKey = '';
     return;
   }
-  const key = JSON.stringify([sum.items, sum.total]);
+  const key = JSON.stringify([sum.items, sum.total, collapsed]);
   const wasHidden = rc.hidden;
   if (key !== receiptKey) {
     receiptKey = key;
     const shown = sum.items.slice(0, RECEIPT_MAX);
-    rc.setAttribute('aria-label', `${sum.full}. Toplam ${fmtKurus(sum.total)}. Adisyon'a git`);
-    rc.replaceChildren(...[
+    paperEl.setAttribute('aria-label', `${sum.full}. Toplam ${fmtKurus(sum.total)}. Adisyon'a git`);
+    paperEl.replaceChildren(...[
       el('span', { class: 'rc-title', text: 'Açık masalar' }),
       ...shown.map((it) => el('span', { class: 'rc-line' }, [
         el('span', { text: it.label }),
@@ -190,12 +206,17 @@ function updateTabIndicator() {
       sum.count > RECEIPT_MAX ? el('span', { class: 'rc-more', text: `+${sum.count - RECEIPT_MAX} masa daha` }) : null,
       el('span', { class: 'rc-total' }, [el('span', { text: 'Toplam' }), el('span', { text: fmtKurus(sum.total) })]),
     ].filter(Boolean)); // boş satır (null) metin olarak eklenmesin
+    paperEl.hidden = collapsed;
+    rc.classList.toggle('collapsed', collapsed);
+    toggleEl.textContent = collapsed ? `🧾 ${sum.count} masa ▾` : '▴ Gizle';
+    toggleEl.setAttribute('aria-expanded', String(!collapsed));
+    toggleEl.setAttribute('aria-label', collapsed ? 'Açık masalar fişini göster' : 'Fişi gizle');
   }
   rc.hidden = false;
-  if (wasHidden) {
-    rc.classList.remove('printing');
-    void rc.offsetWidth; // animasyonu yeniden başlat
-    rc.classList.add('printing');
+  if (wasHidden && !collapsed) {
+    paperEl.classList.remove('printing');
+    void paperEl.offsetWidth; // animasyonu yeniden başlat
+    paperEl.classList.add('printing');
   }
   placeReceipt();
 }

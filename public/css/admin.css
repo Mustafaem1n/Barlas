@@ -659,10 +659,17 @@ body.admin {
   text-shadow: 0 0 12px rgba(224, 179, 106, 0.55);
 }
 
-.receipt {
+.receipt-wrap {
   position: absolute;
   z-index: 11;
   width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.receipt {
+  position: relative;
+  width: 100%;
   padding: 8px 10px 10px;
   border: 0;
   border-radius: 2px 2px 0 0;
@@ -777,4 +784,31 @@ body.admin {
 .icon-pop .on { border-color: var(--accent); background: var(--accent-dim); border-style: solid; }
 @media (max-width: 760px) {
   .icon-pop { width: min(300px, calc(100vw - 40px)); }
+}
+
+/* Fişi gizle / göster sapı */
+.receipt-toggle {
+  margin-top: 10px;
+  padding: 3px 12px;
+  border: 1px solid rgba(243, 230, 208, 0.35);
+  border-radius: 0 0 10px 10px;
+  border-top: 0;
+  background: rgba(29, 25, 21, 0.92);
+  color: var(--accent-soft);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.receipt-toggle:hover { color: var(--text); }
+.receipt-wrap.collapsed .receipt-toggle {
+  margin-top: 0;
+  padding: 5px 12px 6px;
+  border: 0;
+  border-radius: 0 0 10px 10px;
+  background: #f3e6d0;
+  color: #2a1f15;
+  font-family: 'Courier New', ui-monospace, Menlo, monospace;
+  font-size: 12px;
 }
