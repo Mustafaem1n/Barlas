@@ -5,7 +5,7 @@ window.MENU = {
     "slogan": "Kahve, tatlı ve iyi sohbet.",
     "address": "",
     "phone": "",
-    "instagram": "barlascafe",
+    "instagram": "barlas_caffe",
     "hours": "Her gün 08:00 – 00:00"
   },
   "categories": [
