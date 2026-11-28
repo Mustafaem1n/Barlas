@@ -1,0 +1,9 @@
+{
+  "name": "barlas-menu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Barlas Cafe dijital menü + yönetim paneli (Netlify)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
