@@ -1,6 +1,7 @@
 // Menü sekmesi: kategoriler, ürünler, toplu fiyat güncelleme.
 import { el, iconBtn, setStatus } from './core.js';
 import { menuState } from './menu-state.js';
+import { photoCell } from './image.js';
 
 let root;
 let categoriesEl;
@@ -137,15 +138,11 @@ function toggle(item, key, label) {
   ]);
 }
 
-// Ürün fotoğrafı hücresi (yükleme arayüzü bir sonraki adımda eklenir).
-function photoCell() {
-  return el('div', { class: 'photo-cell' });
-}
 
 function itemRow(cat, item, ii) {
   const items = cat.items;
   return el('div', { class: item.available === false ? 'item off' : 'item' }, [
-    photoCell(item),
+    photoCell(item, dirty),
     el('input', {
       type: 'text',
       class: 'i-name',
