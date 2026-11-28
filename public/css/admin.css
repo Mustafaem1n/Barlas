@@ -653,26 +653,76 @@ body.admin {
 .ad-loaderr { padding: 20px; border-radius: 14px; border: 1px solid var(--danger); background: rgba(229, 103, 90, 0.08); }
 .ad-loaderr p:first-child { margin-top: 0; font-weight: 700; color: var(--text); }
 
-/* Başka sekmedeyken açık masa uyarısı */
+/* Başka sekmedeyken: Adisyon sekmesi parlar, altından açık masaların fişi çıkar */
 .tab.alert {
   color: var(--accent-soft);
-  background: radial-gradient(80% 120% at 50% 100%, rgba(224, 179, 106, 0.22), transparent 70%);
-  border-bottom-color: var(--accent-soft);
   text-shadow: 0 0 12px rgba(224, 179, 106, 0.55);
 }
-.tab.alert .tab-badge {
-  min-width: auto;
-  padding: 2px 9px;
-  background: var(--accent-soft);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 0 rgba(224, 179, 106, 0.6);
-  animation: tab-pulse 2s ease-out infinite;
+
+.receipt {
+  position: absolute;
+  z-index: 11;
+  width: 196px;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 2px 2px 0 0;
+  background: #f3e6d0;
+  color: #2a1f15;
+  font-family: 'Courier New', ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  transform-origin: top center;
 }
-@keyframes tab-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(224, 179, 106, 0.6); }
-  70% { box-shadow: 0 0 0 8px rgba(224, 179, 106, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(224, 179, 106, 0); }
+/* yırtık kâğıt kenarı */
+.receipt::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 8px;
+  background:
+    linear-gradient(-45deg, transparent 5px, #f3e6d0 0) 0 0 / 10px 8px repeat-x,
+    linear-gradient(45deg, transparent 5px, #f3e6d0 0) 0 0 / 10px 8px repeat-x;
+}
+.receipt:hover { filter: brightness(1.04); }
+.receipt:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+.receipt.printing { animation: receipt-print 0.45s ease-out; }
+@keyframes receipt-print {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(-6px); }
+  to { clip-path: inset(0 0 -12px 0); transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tab.alert .tab-badge { animation: none; }
+  .receipt.printing { animation: none; }
 }
+.rc-title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed rgba(42, 31, 21, 0.45);
+}
+.rc-line { display: flex; align-items: baseline; gap: 4px; }
+.rc-dots { flex: 1; border-bottom: 1px dotted rgba(42, 31, 21, 0.55); transform: translateY(-3px); }
+.rc-more { font-size: 12px; opacity: 0.75; }
+.rc-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(42, 31, 21, 0.45);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+body.has-receipt .admin-main { padding-top: calc(var(--receipt-space, 0px) + 24px); }
+.receipt { transition: clip-path 0.25s ease, opacity 0.25s ease; }
+.receipt.tucked { clip-path: inset(0 0 100% 0); opacity: 0; pointer-events: none; }

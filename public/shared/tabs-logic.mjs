@@ -105,9 +105,12 @@ export function openTablesSummary(open, max = 4) {
   });
   const short = ids.map((id) => (id.startsWith('b-') ? `B${id.slice(2)}` : id.slice(2)));
   const head = short.slice(0, max).join(' · ');
+  const items = ids.map((id) => ({ id, label: tableLabel(id), total: tableTotal(open[id]) }));
   return {
     count: ids.length,
     short: ids.length > max ? `${head} +${ids.length - max}` : head,
     full: ids.length ? `Açık: ${ids.map(tableLabel).join(', ')}` : '',
+    items,
+    total: items.reduce((s, it) => s + it.total, 0),
   };
 }

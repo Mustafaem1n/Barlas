@@ -130,12 +130,82 @@ function push(op) {
   renderLight();
 }
 
-// Başka sekmedeyken Adisyon sekmesi ışıklanır ve açık masaları yazar (ör. "4 · 7").
+// Başka sekmedeyken Adisyon sekmesi ışıklanır ve altından açık masaları gösteren bir fiş çıkar.
+const RECEIPT_MAX = 5;
+let receiptEl = null;
+let receiptKey = '';
+
+function placeReceipt() {
+  const btn = document.getElementById('tabbtn-adisyon');
+  const bar = document.querySelector('.admin-bar');
+  if (!receiptEl || receiptEl.hidden || !btn || !bar) return;
+  const b = btn.getBoundingClientRect();
+  const r = bar.getBoundingClientRect();
+  receiptEl.style.left = `${Math.max(8, b.left - r.left + b.width / 2 - receiptEl.offsetWidth / 2)}px`;
+  receiptEl.style.top = `${b.bottom - r.top - 1}px`;
+}
+
+function ensureReceipt() {
+  if (receiptEl) return receiptEl;
+  const bar = document.querySelector('.admin-bar');
+  if (!bar) return null;
+  receiptEl = el('button', {
+    type: 'button',
+    class: 'receipt',
+    hidden: true,
+    onclick: () => document.getElementById('tabbtn-adisyon')?.click(),
+  });
+  bar.append(receiptEl);
+  window.addEventListener('resize', placeReceipt);
+  // Aşağı kaydırınca fiş toplanır (sabit üst çubukla birlikte içeriğin üstüne binmesin).
+  const tuck = () => receiptEl.classList.toggle('tucked', window.scrollY > 40);
+  window.addEventListener('scroll', tuck, { passive: true });
+  tuck();
+  document.getElementById('tabs')?.addEventListener('scroll', placeReceipt, { passive: true });
+  return receiptEl;
+}
+
 function updateTabIndicator() {
   const sum = openTablesSummary(display());
   const away = activeTab()?.id !== 'adisyon';
-  setTabBadge('adisyon', away ? sum.short : '');
-  setTabAlert('adisyon', away && sum.count > 0, sum.full);
+  const show = away && sum.count > 0;
+  setTabBadge('adisyon', '');
+  setTabAlert('adisyon', show, sum.full);
+  const rc = ensureReceipt();
+  if (!rc) return;
+  if (!show) {
+    rc.hidden = true;
+    receiptKey = '';
+    document.body.classList.remove('has-receipt');
+    return;
+  }
+  const key = JSON.stringify([sum.items, sum.total]);
+  const wasHidden = rc.hidden;
+  if (key !== receiptKey) {
+    receiptKey = key;
+    const shown = sum.items.slice(0, RECEIPT_MAX);
+    rc.setAttribute('aria-label', `${sum.full}. Toplam ${fmtKurus(sum.total)}. Adisyon'a git`);
+    rc.replaceChildren(...[
+      el('span', { class: 'rc-title', text: 'Açık masalar' }),
+      ...shown.map((it) => el('span', { class: 'rc-line' }, [
+        el('span', { text: it.label }),
+        el('span', { class: 'rc-dots' }),
+        el('span', { text: fmtKurus(it.total) }),
+      ])),
+      sum.count > RECEIPT_MAX ? el('span', { class: 'rc-more', text: `+${sum.count - RECEIPT_MAX} masa daha` }) : null,
+      el('span', { class: 'rc-total' }, [el('span', { text: 'Toplam' }), el('span', { text: fmtKurus(sum.total) })]),
+    ].filter(Boolean)); // boş satır (null) metin olarak eklenmesin
+  }
+  rc.hidden = false;
+  if (wasHidden) {
+    rc.classList.remove('printing');
+    void rc.offsetWidth; // animasyonu yeniden başlat
+    rc.classList.add('printing');
+  }
+  placeReceipt();
+  // Fiş içeriğin üstünü örtmesin: içerik fişin boyu kadar aşağı iner.
+  document.body.style.setProperty('--receipt-space', `${rc.offsetHeight + 8}px`);
+  document.body.classList.add('has-receipt');
 }
 
 // Kasadaki kişi her işlemin kaydedildiğini görsün.

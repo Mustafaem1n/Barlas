@@ -100,9 +100,22 @@ test('businessDayOf panelde sunucuyla aynı sonucu verir', async () => {
 test('openTablesSummary: sıralı kısa ve uzun özet', async () => {
   const { openTablesSummary } = await import('../public/shared/tabs-logic.mjs');
   const t = { openedAt: 'x', lines: [{ qty: 1 }] };
-  assert.deepEqual(openTablesSummary({}), { count: 0, short: '', full: '' });
-  assert.deepEqual(openTablesSummary({ 's-7': t, 's-4': t }), { count: 2, short: '4 · 7', full: 'Açık: Masa 4, Masa 7' });
-  assert.deepEqual(openTablesSummary({ 'b-2': t, 's-10': t, 's-2': t }), { count: 3, short: '2 · 10 · B2', full: 'Açık: Masa 2, Masa 10, Bahçe 2' });
+  const pick = (o) => { const r = openTablesSummary(o); return { count: r.count, short: r.short, full: r.full }; };
+  assert.deepEqual(pick({}), { count: 0, short: '', full: '' });
+  assert.deepEqual(pick({ 's-7': t, 's-4': t }), { count: 2, short: '4 · 7', full: 'Açık: Masa 4, Masa 7' });
+  assert.deepEqual(pick({ 'b-2': t, 's-10': t, 's-2': t }), { count: 3, short: '2 · 10 · B2', full: 'Açık: Masa 2, Masa 10, Bahçe 2' });
   const many = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`s-${n}`, t]));
   assert.equal(openTablesSummary(many).short, '1 · 2 · 3 · 4 +3');
+});
+
+test('openTablesSummary fiş satırları: etiket, tutar (kuruş) ve toplam', async () => {
+  const { openTablesSummary } = await import('../public/shared/tabs-logic.mjs');
+  const t = (price, qty) => ({ openedAt: 'x', lines: [{ key: 'a@1', price, qty }] });
+  const sum = openTablesSummary({ 's-7': t(33.33, 3), 'b-1': t(10, 1), 's-4': t(100, 1) });
+  assert.deepEqual(sum.items, [
+    { id: 's-4', label: 'Masa 4', total: 10000 },
+    { id: 's-7', label: 'Masa 7', total: 9999 },
+    { id: 'b-1', label: 'Bahçe 1', total: 1000 },
+  ]);
+  assert.equal(sum.total, 20999);
 });
