@@ -2,6 +2,7 @@
 import { el, iconBtn, setStatus } from './core.js';
 import { menuState } from './menu-state.js';
 import { photoCell } from './image.js';
+import { ICON_CHOICES, autoIcon } from '../shared/icons.mjs';
 
 let root;
 let categoriesEl;
@@ -76,13 +77,21 @@ function categoryCard(cat, ci) {
   const cats = m().categories;
   return el('section', { class: 'panel category' }, [
     el('div', { class: 'cat-head' }, [
+      iconPicker(cat),
       el('input', {
         type: 'text',
         class: 'cat-name',
         value: cat.name || '',
         placeholder: 'Kategori adı',
         'aria-label': 'Kategori adı',
-        oninput: (e) => { cat.name = e.target.value; e.target.classList.remove('invalid'); dirty(); renderBulkOptions(); },
+        oninput: (e) => {
+          cat.name = e.target.value;
+          e.target.classList.remove('invalid');
+          dirty();
+          renderBulkOptions();
+          const pick = e.target.parentElement.querySelector('.icon-pick');
+          if (pick && !cat.icon) pick.textContent = autoIcon(cat.name);
+        },
       }),
       el('span', { class: 'muted', text: `${cat.items.length} ürün` }),
       iconBtn('↑', 'Kategoriyi yukarı taşı', () => move(cats, ci, -1), ci === 0),
@@ -112,6 +121,63 @@ function categoryCard(cat, ci) {
       },
     }),
   ]);
+}
+
+// Kategori simgesi: listeden seçilir; "Otomatik" ise addan seçilir.
+let openPicker = null;
+document.addEventListener('click', (e) => {
+  if (openPicker && !openPicker.contains(e.target)) {
+    openPicker.querySelector('.icon-pop').hidden = true;
+    openPicker = null;
+  }
+});
+
+function iconPicker(cat) {
+  const current = () => cat.icon || autoIcon(cat.name);
+  const btn = el('button', {
+    type: 'button',
+    class: `icon-pick${cat.icon ? '' : ' auto'}`,
+    title: cat.icon ? 'Kategori simgesi' : 'Kategori simgesi (otomatik)',
+    'aria-label': 'Kategori simgesini seç',
+    text: current(),
+  });
+  const choose = (icon) => {
+    cat.icon = icon;
+    dirty();
+    btn.textContent = current();
+    btn.classList.toggle('auto', !icon);
+    btn.title = icon ? 'Kategori simgesi' : 'Kategori simgesi (otomatik)';
+    pop.hidden = true;
+    openPicker = null;
+    pop.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.icon || '') === (icon || '')));
+  };
+  const pop = el('div', { class: 'icon-pop', hidden: true, role: 'listbox', 'aria-label': 'Simgeler' }, [
+    el('button', {
+      type: 'button',
+      class: `icon-auto${cat.icon ? '' : ' on'}`,
+      'data-icon': '',
+      text: 'Otomatik (addan seç)',
+      onclick: () => choose(''),
+    }),
+    el('div', { class: 'icon-grid' }, ICON_CHOICES.map((ic) => el('button', {
+      type: 'button',
+      class: cat.icon === ic ? 'on' : '',
+      'data-icon': ic,
+      'aria-label': ic,
+      text: ic,
+      onclick: () => choose(ic),
+    }))),
+  ]);
+  const wrap = el('div', { class: 'icon-wrap' }, [btn, pop]);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = pop.hidden;
+    if (openPicker && openPicker !== wrap) openPicker.querySelector('.icon-pop').hidden = true;
+    pop.hidden = !willOpen;
+    openPicker = willOpen ? wrap : null;
+    if (willOpen) btn.textContent = current();
+  });
+  return wrap;
 }
 
 function toggle(item, key, label) {

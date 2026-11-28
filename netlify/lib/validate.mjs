@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { isImageId } from './images.mjs';
+import { ICON_CHOICES } from '../../public/shared/icons.mjs';
 
 function str(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -40,6 +41,7 @@ export function validateMenu(input) {
     return {
       id: uniqueId(cat.id, 'cat'),
       name,
+      icon: ICON_CHOICES.includes(cat.icon) ? cat.icon : '', // boş = ada göre otomatik
       items: items.map((it, ii) => {
         const itemName = str(it && it.name, 100);
         if (!itemName) throw new Error(`"${name}" kategorisindeki ${ii + 1}. ürünün adı boş`);

@@ -17,7 +17,7 @@
     return e;
   }
 
-  // Kategori adından simge: sonradan eklenen kategoriler de uygun simge alır.
+  // Kategoriye simge seçilmemişse addan otomatik seçilir (public/shared/icons.mjs ile aynı kural).
   const FOLD = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
   const fold = (s) => lower(s).replace(/[çğıöşü]/g, (c) => FOLD[c]);
   const ICONS = [
@@ -85,7 +85,7 @@
       const sectionId = `k-${cat.id}`;
 
       const chip = el('a', 'chip');
-      chip.append(el('span', 'chip-ic', iconFor(cat.name)), el('span', 'chip-label', cat.name));
+      chip.append(el('span', 'chip-ic', cat.icon || iconFor(cat.name)), el('span', 'chip-label', cat.name));
       chip.href = `#${sectionId}`;
       chip.addEventListener('click', (e) => {
         e.preventDefault();

@@ -205,7 +205,7 @@ body.admin {
   .admin-actions .btn { min-height: 36px; padding: 7px 10px; font-size: 13px; }
   .admin-actions .status { flex-basis: 100%; order: 9; }
   .cat-head { flex-wrap: wrap; }
-  .form .cat-head .cat-name { flex-basis: 100%; }
+  .form .cat-head .cat-name { flex-basis: calc(100% - 52px); min-width: 0; }
   .cat-head .muted { flex: 1; }
   .admin-main { padding: 16px 12px 80px; }
   .panel { padding: 16px 14px; }
@@ -723,4 +723,58 @@ body.admin {
   border-top: 1px dashed rgba(42, 31, 21, 0.45);
   font-weight: 700;
   text-transform: uppercase;
+}
+
+/* Kategori simgesi seçici */
+.icon-wrap { position: relative; }
+.icon-pick {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-pick:hover { border-color: var(--accent); }
+.icon-pick.auto { border-style: dashed; opacity: 0.75; }
+.icon-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 300px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--accent);
+  background: var(--surface-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+.icon-auto {
+  width: 100%;
+  min-height: 38px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.icon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.icon-grid button {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 21px;
+  cursor: pointer;
+}
+.icon-grid button:hover { background: var(--surface); border-color: var(--border); }
+.icon-pop .on { border-color: var(--accent); background: var(--accent-dim); border-style: solid; }
+@media (max-width: 760px) {
+  .icon-pop { width: min(300px, calc(100vw - 40px)); }
 }
