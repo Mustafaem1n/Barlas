@@ -1,18 +1,23 @@
 # Barlas — Dijital Menü
 
-Siyah-turuncu temalı kafe menüsü + kullanıcı adı/şifreli yönetim paneli.
+Barlas logosu renklerinde (antrasit, bronz, krem) kafe menüsü + kullanıcı adı/şifreli yönetim paneli.
 Netlify üzerinde ücretsiz çalışır: sunucu ve veritabanı gerekmez.
 
 ## Dosyalar
 
 ```
 public/                  → Yayındaki site
-  index.html, app.js     → Müşterinin gördüğü menü
-  admin.html, admin.js   → Yönetim paneli (/admin)
+  index.html, app.js     → Müşterinin gördüğü menü (QR ile açılan sayfa)
+  admin.html             → Yönetim paneli (/admin)
+  admin/                 → Panelin kodları (her sekme ayrı dosya)
+  css/                   → Tasarım (renkler css/tokens.css en üstünde)
+  brand/                 → Logo dosyaları
   menu.js                → Başlangıç menüsü (panelden ilk kayıttan sonra kullanılmaz)
-  style.css              → Tasarım (renkler en üstteki :root içinde)
-netlify/functions/       → Backend: giriş (/api/login) ve menü kaydetme (/api/menu)
-netlify/lib/             → Ortak kodlar (oturum, doğrulama)
+netlify/functions/       → Backend: giriş, menü kaydetme, fotoğraf yükleme
+netlify/lib/             → Ortak kodlar (oturum, doğrulama, veri deposu)
+tests/                   → Otomatik testler
+assets/                  → Logonun orijinal dosyası (sitede yayınlanmaz)
+docs/                    → Tasarım ve plan belgeleri
 netlify.toml             → Netlify ayarları
 ```
 
@@ -22,7 +27,7 @@ netlify.toml             → Netlify ayarları
 1. https://github.com adresinde ücretsiz hesap aç.
 2. Sağ üstte **+ → New repository** → isim: `barlas-menu` → **Private** seç → **Create repository**.
 3. Açılan sayfada **"uploading an existing file"** linkine tıkla.
-4. `barlas` klasörünün **içindeki her şeyi** (public, netlify klasörleri, netlify.toml, package.json, README.md) sürükle bırak → **Commit changes**.
+4. `Barlas` klasörünün **içindeki her şeyi** (public, netlify, tests, assets, docs, scripts klasörleri, netlify.toml, package.json, package-lock.json, README.md) sürükle bırak → **Commit changes**. `node_modules` ve `.env` yüklenmez.
 
 ### 2. Netlify'a bağla
 1. https://app.netlify.com adresine **GitHub ile giriş yap**.
@@ -45,10 +50,28 @@ Menü adresinden QR kod üretip masalara koy.
 
 ## Günlük kullanım
 
-Telefon ya da bilgisayardan `/admin`'e gir → ürün ekle / fiyat değiştir / sil → **Kaydet ve Yayınla**.
+Telefon ya da bilgisayardan `/admin`'e gir → **Menü** sekmesinde ürün ekle / fiyat değiştir / sil → **Kaydet ve Yayınla**.
+Kafe adı, slogan, adres, telefon ve saatler **Ayarlar** sekmesinde.
+
+### Ürün fotoğrafı
+- Ürün satırının solundaki **+ Foto**'ya dokun → telefondan çek ya da galeriden seç.
+  Fotoğraf otomatik küçültülür, beklemen gerekmez.
+- Değiştirmek için küçük fotoğrafa dokun, kaldırmak için köşesindeki **✕**'e bas.
+- Fotoğrafı olmayan ürün menüde sadece yazı olarak görünür.
+- Değişiklik **Kaydet ve Yayınla**'ya basınca menüye yansır.
 Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanır.
 
 ## Şifre değiştirme
 
 Netlify → Environment variables → `ADMIN_PASSWORD`'ü değiştir → Trigger deploy.
 Eski oturumlar otomatik olarak geçersiz olur.
+
+## Bilgisayarda deneme (geliştirici için)
+
+```
+npm install
+printf 'ADMIN_USER=test\nADMIN_PASSWORD=test\n' > .env
+npx netlify-cli dev          # http://localhost:8888 ve /admin
+npm test                     # otomatik testler
+node scripts/contrast.mjs    # renk kontrastı kontrolü
+```
