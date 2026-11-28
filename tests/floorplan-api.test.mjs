@@ -48,3 +48,15 @@ test('büyük gövde → 413, bozuk JSON → 400', async () => {
   assert.equal((await call(auth, 'PUT', null, 'x'.repeat(60_000))).status, 413);
   assert.equal((await call(auth, 'PUT', null, '{bozuk')).status, 400);
 });
+
+test('masa sayısı azalınca GET kayıtlı plandaki fazla masaları döndürmez', async () => {
+  const { auth, fake } = setup();
+  await fake.setJSON('tabs/settings', { salon: 22, garden: 0 });
+  const tables = Object.fromEntries(Array.from({ length: 22 }, (_, i) => [`s-${i + 1}`, { x: 0.5, y: 0.5 }]));
+  await call(auth, 'PUT', { tables, items: [] });
+  await fake.setJSON('tabs/settings', { salon: 20, garden: 0 });
+  const data = await (await call(auth, 'GET')).json();
+  assert.equal(data.plan.tables['s-21'], undefined);
+  assert.equal(data.plan.tables['s-22'], undefined);
+  assert.ok(data.plan.tables['s-20']);
+});

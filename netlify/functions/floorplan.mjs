@@ -16,7 +16,8 @@ export default async (req) => {
   if (req.method === 'GET') {
     const saved = await st.get(KEY, { type: 'json' });
     if (!saved) return json(200, { plan: { tables: autoLayout(salon), items: [] }, saved: false });
-    return json(200, { plan: normalizePlan(saved), saved: true });
+    // Masa sayısı sonradan azaldıysa kaldırılan masalar plandan düşer.
+    return json(200, { plan: reconcile(normalizePlan(saved), salon).plan, saved: true });
   }
 
   if (req.method === 'PUT') {

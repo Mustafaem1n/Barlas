@@ -62,3 +62,15 @@ test('reconcile 22→20: fazla masalar plandan düşer', () => {
   assert.ok(isEmptyPlan({ tables: {}, items: [] }));
   assert.ok(!isEmptyPlan(plan));
 });
+
+test('overlaps: telefonda üst üste binecek masaları bulur', async () => {
+  const { overlaps } = await import('../public/shared/floorplan.mjs');
+  const tables = { 's-1': { x: 0.5, y: 0.5 }, 's-2': { x: 0.58, y: 0.55 }, 's-3': { x: 0.9, y: 0.9 } };
+  assert.deepEqual([...overlaps({ tables })].sort(), ['s-1', 's-2']);
+  assert.equal(overlaps({ tables: { 's-1': { x: 0.2, y: 0.2 }, 's-2': { x: 0.2, y: 0.4 } } }).size, 0);
+});
+
+test('autoLayout 35 masaya kadar telefonda üst üste bindirmez', async () => {
+  const { overlaps } = await import('../public/shared/floorplan.mjs');
+  for (const n of [1, 12, 20, 28, 35]) assert.equal(overlaps({ tables: autoLayout(n) }).size, 0, `n=${n}`);
+});

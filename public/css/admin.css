@@ -643,3 +643,7 @@ body.admin {
 .fp-tools .btn { min-height: 40px; padding: 8px 12px; }
 .fp-ctx { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
 .fp-ctx .hint { margin: 0; }
+.fp-warn { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--danger); background: rgba(229, 103, 90, 0.1); font-size: 13px; font-weight: 600; }
+.fp-table.overlap { outline: 2px solid var(--danger); outline-offset: 1px; }
+.fp-table.busy { z-index: 2; } /* açık masa hiçbir zaman altta kalmasın */
+.fp-error { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--danger); font-weight: 600; margin: 8px 0; }

@@ -59,9 +59,31 @@ export function normalizePlan(input) {
   return { tables, items };
 }
 
-// Plan hiç kaydedilmemişse masalar 5 sütunlu ızgaraya dizilir.
+// Telefonda (yaklaşık 343×257 px plan alanı) masalar en az 44 px olur: merkezler bundan
+// yakınsa masalar üst üste biner ve yanlış masaya dokunulabilir.
+export const PHONE_MIN = { w: 0.13, h: 0.172 };
+
+// Telefonda üst üste binecek masaların kimlikleri.
+export function overlaps(plan) {
+  const ids = Object.keys(plan.tables || {});
+  const bad = new Set();
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = plan.tables[ids[i]];
+      const b = plan.tables[ids[j]];
+      if (Math.abs(a.x - b.x) < PHONE_MIN.w && Math.abs(a.y - b.y) < PHONE_MIN.h) {
+        bad.add(ids[i]);
+        bad.add(ids[j]);
+      }
+    }
+  }
+  return bad;
+}
+
+// Plan hiç kaydedilmemişse masalar ızgaraya dizilir: en fazla 5 satır, 5–7 sütun
+// (35 masaya kadar telefonda bile üst üste binmez).
 export function autoLayout(count) {
-  const cols = 5;
+  const cols = Math.max(5, Math.ceil(count / 5));
   const rows = Math.max(1, Math.ceil(count / cols));
   const tables = {};
   for (let i = 0; i < count; i++) {

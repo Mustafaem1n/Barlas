@@ -9,7 +9,7 @@ import {
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
 import { renderPlanView, renderPlanEditor } from './floorplan-view.js';
-import { normalizePlan } from '../shared/floorplan.mjs';
+import { normalizePlan, reconcile } from '../shared/floorplan.mjs';
 
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const fmtKurus = (k) => money.format(k / 100);
@@ -37,14 +37,23 @@ let planData = null; // { plan, saved }
 let planDraft = null; // düzenlenen kopya
 let planDirty = false;
 
+let planLoading = false;
+let planError = false;
+
 async function loadPlan() {
+  if (planLoading) return; // aynı anda tek istek
+  planLoading = true;
   try {
     const data = await api('GET', '/api/floorplan');
     planData = { plan: normalizePlan(data.plan), saved: data.saved };
-    if (view === 'tables') render();
+    planError = false;
   } catch (err) {
-    if (err.message !== 'unauthorized') setStatus(err.message, 'error');
+    if (err.message === 'unauthorized') return;
+    planError = true; // plan gelmezse masalar liste olarak gösterilir
+  } finally {
+    planLoading = false;
   }
+  if (view === 'tables') render();
 }
 
 // ---------- sunucu + kuyruk ----------
@@ -256,6 +265,15 @@ function renderTables() {
       el('button', { type: 'button', class: 'btn', text: 'Ödenenler', onclick: () => go('paid', null) }),
     ]),
   );
+  if (tablesMode === 'plan' && !planData && planError) {
+    body.append(
+      el('p', { class: 'fp-error', text: 'Plan yüklenemedi — masalar liste olarak gösteriliyor.' }, [
+        el('button', { type: 'button', class: 'btn ghost', text: 'Tekrar dene', onclick: () => { planError = false; loadPlan(); render(); } }),
+      ]),
+      ...tableGrid(open, (id) => go('table', id)),
+    );
+    return;
+  }
   if (tablesMode === 'plan') {
     if (!planData) {
       body.append(el('p', { class: 'hint', text: 'Plan yükleniyor…' }));
@@ -268,7 +286,7 @@ function renderTables() {
       open,
       onPick: (id) => go('table', id),
       onEdit: () => {
-        planDraft = JSON.parse(JSON.stringify(planData.plan));
+        planDraft = reconcile(planData.plan, server.settings.salon).plan; // kaldırılmış masalar düşer
         planDirty = false;
         go('planEdit', null);
       },
@@ -279,6 +297,7 @@ function renderTables() {
 }
 
 function renderPlanEdit() {
+  planDraft = reconcile(planDraft, server.settings.salon).plan; // düzenlerken sayı değiştiyse
   body.replaceChildren();
   renderPlanEditor(body, {
     draft: planDraft,

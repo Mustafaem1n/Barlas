@@ -1,6 +1,6 @@
 // Kuş bakışı salon planı: görüntüleme (masaya dokun → sipariş) ve düzenleme (sürükle-bırak).
 import { el } from './core.js';
-import { ITEM_KINDS, ITEM_DEFAULTS, reconcile } from '../shared/floorplan.mjs';
+import { ITEM_KINDS, ITEM_DEFAULTS, reconcile, overlaps } from '../shared/floorplan.mjs';
 import { tableTotal, tableLabel } from '../shared/tabs-logic.mjs';
 
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -67,7 +67,9 @@ export function renderPlanView(container, { plan, settings, open, onPick, onEdit
     }),
   ]);
   const gardenIds = Array.from({ length: settings.garden }, (_, i) => `b-${i + 1}`);
+  const crowded = overlaps(p).size > 0;
   container.append(...[
+    crowded ? el('p', { class: 'fp-warn', text: 'Bazı masalar telefonda üst üste biniyor; yanlış masaya dokunmamak için "Planı düzenle"den biraz aralayın.' }) : null,
     stage,
     strip('Yerleşmemiş salon masaları', unplaced, open, onPick),
     strip('Bahçe', gardenIds, open, onPick),
@@ -85,6 +87,8 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
   let placing = null; // yerleşmemiş masa: plana dokununca oraya konur
 
   const stage = el('div', { class: 'fp-stage editing' });
+  const warn = el('p', { class: 'fp-warn', hidden: true, text: 'Kırmızı çerçeveli masalar telefonda üst üste biner; yanlış masaya dokunulmaması için biraz aralayın.' });
+  const tableNodes = new Map();
   const tools = el('div', { class: 'fp-tools' });
   const ctx = el('div', { class: 'fp-ctx' });
   const trayBox = el('div');
@@ -117,7 +121,10 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
         node.removeEventListener('pointermove', move);
         node.removeEventListener('pointerup', end);
         node.removeEventListener('pointercancel', end);
-        if (moved) onChange();
+        if (moved) {
+          onChange();
+          markOverlaps();
+        }
         node.dispatchEvent(new CustomEvent('fp-tap', { detail: { moved } }));
       };
       node.addEventListener('pointermove', move);
@@ -134,14 +141,24 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
       n.addEventListener('fp-tap', () => select({ type: 'item', id: it.id }));
       nodes.push(n);
     }
+    tableNodes.clear();
     for (const [id, t] of Object.entries(draft.tables)) {
       const n = tableNode(id, t, open, { tag: 'div', selected: selected?.type === 'table' && selected.id === id });
+      tableNodes.set(id, n);
       drag(n, () => ({ x: t.x, y: t.y }), (x, y) => { t.x = x; t.y = y; });
       n.addEventListener('fp-tap', () => select({ type: 'table', id }));
       nodes.push(n);
     }
     stage.replaceChildren(...nodes);
     stage.classList.toggle('placing', Boolean(placing));
+    markOverlaps();
+  }
+
+  // Telefonda üst üste binecek masaları kırmızı çerçeveyle göster.
+  function markOverlaps() {
+    const bad = overlaps(draft);
+    for (const [id, n] of tableNodes) n.classList.toggle('overlap', bad.has(id));
+    warn.hidden = !bad.size;
   }
 
   // Yerleşmemiş masa seçiliyse plana dokunulan yere konur.
@@ -251,6 +268,7 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
     ]),
     tools,
     ctx,
+    warn,
     stage,
     trayBox,
   );
