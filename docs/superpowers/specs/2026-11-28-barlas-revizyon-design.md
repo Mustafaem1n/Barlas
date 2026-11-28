@@ -33,7 +33,7 @@ Sahibi teknik değil; teknik kararlar uygulayıcıya bırakıldı. Arayüz dili 
    otomatik kalkar (uygulayıcı kararı — devam eden konser erken kaybolmasın). Yaklaşan etkinlik yoksa bölüm görünmez.
 5. **Organizasyon için teklif al:** Sitede belirgin bir buton → modal form:
    - Organizasyon türü: hazır seçenekler (Düğün, Nişan, Söz, Kına, Asker eğlencesi, Doğum günü,
-     Şirket etkinliği, Diğer) + "Diğer" seçilince serbest metin alanı.
+     Diğer) + "Diğer" seçilince serbest metin alanı. (Şirket etkinliği sahip isteğiyle kaldırıldı.)
    - Tarih (gün) ve süre (serbest metin veya saat seçimi — ör. "4 saat", "20:00–00:00").
    - Ad (isteğe bağlı), **telefon (zorunlu, Türkiye formatı doğrulaması)**, not (isteğe bağlı).
    - Kısa KVKK bilgilendirme metni + onay kutusu (zorunlu). Veri sorumlusu adı: **"Barlas"**

@@ -143,3 +143,14 @@ test('istemci tür listesi sunucuyla aynı', () => {
   try { src = readFileSync(new URL('../public/site/request-form.js', import.meta.url), 'utf8'); } catch { /* henüz yok */ }
   for (const t of ORG_TYPES) assert.ok(src.includes(`'${t}'`), `istemcide eksik: ${t}`);
 });
+
+test('"Şirket etkinliği" artık seçenek değil', async () => {
+  assert.ok(!ORG_TYPES.includes('Şirket etkinliği'));
+  at('2026-12-01T09:00:00Z');
+  setup();
+  const res = await post(valid({ type: 'Şirket etkinliği' }));
+  assert.equal(res.status, 400);
+  const src = readFileSync(new URL('../public/site/request-form.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes("'Şirket etkinliği'"));
+  assert.ok(!src.includes('rf-fab'), 'alttaki sabit düğme kaldırılmalı');
+});

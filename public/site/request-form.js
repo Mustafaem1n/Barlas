@@ -2,7 +2,7 @@
 import { el } from './dom.js';
 
 // Sunucudaki liste ile aynı sırada olmalı (netlify/lib/requests.mjs — testle korunur).
-const ORG_TYPES = ['Düğün', 'Nişan', 'Söz', 'Kına', 'Asker eğlencesi', 'Doğum günü', 'Şirket etkinliği', 'Diğer'];
+const ORG_TYPES = ['Düğün', 'Nişan', 'Söz', 'Kına', 'Asker eğlencesi', 'Doğum günü', 'Diğer'];
 
 const istanbulToday = () => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -222,5 +222,4 @@ function openButton(cls) {
   return b;
 }
 
-document.getElementById('floating-actions').append(openButton('btn primary rf-fab'));
 document.getElementById('cafeHours').after(openButton('btn ghost rf-hero-btn'));

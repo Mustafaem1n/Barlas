@@ -1,6 +1,6 @@
 import { isDate, istanbulToday } from './time.mjs';
 
-export const ORG_TYPES = ['Düğün', 'Nişan', 'Söz', 'Kına', 'Asker eğlencesi', 'Doğum günü', 'Şirket etkinliği', 'Diğer'];
+export const ORG_TYPES = ['Düğün', 'Nişan', 'Söz', 'Kına', 'Asker eğlencesi', 'Doğum günü', 'Diğer'];
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 

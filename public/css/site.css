@@ -241,7 +241,7 @@ body {
   text-align: center;
   color: var(--muted);
   font-size: 14px;
-  padding: 36px 20px calc(96px + env(safe-area-inset-bottom));
+  padding: 36px 20px calc(36px + env(safe-area-inset-bottom));
 }
 .footer p { margin: 6px 0; }
 .footer-logo {
@@ -368,27 +368,9 @@ body {
 
 /* ---------- Organizasyon teklif formu ---------- */
 
-.rf-hero-btn { margin-top: 16px; border-color: var(--wood); color: var(--accent-soft); }
+.rf-hero-btn { margin-top: 16px; border-color: var(--wood); color: var(--accent-soft); min-height: 46px; }
 
-#floating-actions {
-  position: fixed;
-  z-index: 20;
-  right: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-}
-.rf-fab {
-  min-height: 48px;
-  padding: 12px 22px;
-  border-radius: 999px;
-  font-size: 15px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(224, 179, 106, 0.35);
-}
-@media (max-width: 599px) {
-  #floating-actions { left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .rf-fab { width: 100%; }
-}
 html.rf-open { overflow: hidden; }
-html.rf-open #floating-actions { display: none; }
 
 .rf-dialog {
   width: min(560px, 100vw);
