@@ -51,6 +51,16 @@
     $('#cafeSlogan').textContent = cafe.slogan || '';
     $('#cafeHours').textContent = cafe.hours || '';
 
+    // Başta görünen Instagram düğmesi (hesap Ayarlar'dan gelir)
+    const insta = $('#heroInsta');
+    const handle = String(cafe.instagram || '').replace(/^@/, '').trim();
+    insta.hidden = !handle;
+    if (handle) {
+      insta.href = `https://instagram.com/${encodeURIComponent(handle)}`;
+      insta.setAttribute('aria-label', `Instagram'da takip et: @${handle}`);
+      insta.querySelector('span').textContent = `@${handle}`;
+    }
+
     nav.replaceChildren();
     main.replaceChildren();
 

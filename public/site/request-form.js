@@ -222,4 +222,4 @@ function openButton(cls) {
   return b;
 }
 
-document.getElementById('cafeHours').after(openButton('btn ghost rf-hero-btn'));
+document.getElementById('heroActions').prepend(openButton('btn ghost rf-hero-btn'));

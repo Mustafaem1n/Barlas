@@ -368,7 +368,21 @@ body {
 
 /* ---------- Organizasyon teklif formu ---------- */
 
-.rf-hero-btn { margin-top: 16px; border-color: var(--wood); color: var(--accent-soft); min-height: 46px; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.rf-hero-btn { border-color: var(--wood); color: var(--accent-soft); min-height: 46px; }
+.hero-insta {
+  min-height: 46px;
+  border-color: var(--wood);
+  background: linear-gradient(135deg, rgba(224, 179, 106, 0.18), rgba(138, 90, 52, 0.18));
+  color: var(--text);
+}
+.hero-insta:hover { color: var(--text); border-color: var(--accent); }
 
 html.rf-open { overflow: hidden; }
 
