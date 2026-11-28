@@ -1,14 +1,14 @@
-import { getStore } from '@netlify/blobs';
+import { store } from '../lib/store.mjs';
 import { json, isAuthed } from '../lib/auth.mjs';
 import { validateMenu } from '../lib/validate.mjs';
 
 // GET  /api/menu → yayındaki menü (henüz kaydedilmemişse { menu: null }; site menu.js'i kullanır)
 // PUT  /api/menu → menüyü kaydeder (giriş gerekli), anında yayına girer
 export default async (req) => {
-  const store = getStore({ name: 'barlas', consistency: 'strong' });
+  const st = store();
 
   if (req.method === 'GET') {
-    const menu = await store.get('menu', { type: 'json' });
+    const menu = await st.get('menu', { type: 'json' });
     return json(200, { menu: menu || null });
   }
 
@@ -29,9 +29,9 @@ export default async (req) => {
       return json(400, { error: err.message });
     }
 
-    const previous = await store.get('menu', { type: 'json' });
-    if (previous) await store.setJSON('menu-yedek', previous);
-    await store.setJSON('menu', menu);
+    const previous = await st.get('menu', { type: 'json' });
+    if (previous) await st.setJSON('menu-yedek', previous);
+    await st.setJSON('menu', menu);
     return json(200, { menu });
   }
 

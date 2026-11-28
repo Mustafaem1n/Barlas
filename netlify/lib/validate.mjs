@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isImageId } from './images.mjs';
 
 function str(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -50,6 +51,7 @@ export function validateMenu(input) {
           price: Math.round(price * 100) / 100,
           popular: Boolean(it.popular),
           available: it.available !== false,
+          image: isImageId(it.image) ? it.image : '',
         };
       }),
     };
