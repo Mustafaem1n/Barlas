@@ -5,7 +5,7 @@ import { menuState } from './menu-state.js';
 import { fold, matches } from '../shared/search.mjs';
 import { createQueue } from '../shared/queue.mjs';
 import {
-  addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel,
+  addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf,
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
 
@@ -30,17 +30,54 @@ let noMenu = false; // menü hiç kaydedilmemiş
 
 // ---------- sunucu + kuyruk ----------
 
+// Gönderilmemiş işlemler tarayıcıda saklanır: sayfa kapanıp açılsa da kaybolmaz.
+const QUEUE_KEY = 'barlas_tabs_queue';
+function savedOps() {
+  try {
+    const list = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    return Array.isArray(list) ? list.filter((o) => o && typeof o.op === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+const newOpId = () => (crypto.randomUUID ? crypto.randomUUID() : `op-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+
 const queue = createQueue({
+  initial: savedOps(),
   send: (op) => api('POST', '/api/tabs', op),
+  onChange: (items) => {
+    try {
+      if (items.length) localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+      else localStorage.removeItem(QUEUE_KEY);
+    } catch { /* gizli sekme vb. */ }
+    updateSync();
+  },
   onState: (state, remaining) => {
     server.open = state.open;
-    updateSync();
-    if (!remaining) render();
+    // Masa detayında arama kutusu ve liste yerinde kalsın; yalnızca satırlar güncellenir.
+    if (view === 'table' && picker) renderLight();
+    else if (!remaining) render();
     else renderLight();
   },
   onError: (message) => { showBanner(message); updateSync(); },
   onPause: () => showBanner(null),
+  onReject: (op, message, remaining) => {
+    showNotice(`${describe(op)} yapılamadı: ${message}`);
+    if (!remaining) loadState(); // ekranı sunucudaki gerçek duruma getir
+    else renderLight();
+  },
 });
+
+function describe(op) {
+  const where = op.table ? tableLabel(op.table) : op.from ? tableLabel(op.from) : '';
+  const item = op.itemId && productIndex.get(op.itemId);
+  if (op.op === 'add') return `${where}: ${item ? item.name : 'ürün'} ekleme`;
+  if (op.op === 'pay') return `${where} kapatma`;
+  if (op.op === 'move') return `${where} taşıma`;
+  if (op.op === 'reopen') return 'Geri alma';
+  return `${where} değişikliği`;
+}
 
 // Kuyrukta bekleyen işlemler sunucu durumuna yerelde uygulanır (ekranda anında görünsün).
 function display() {
@@ -60,7 +97,7 @@ function display() {
 }
 
 function push(op) {
-  queue.push(op);
+  queue.push({ ...op, opId: newOpId() });
   updateSync();
   renderLight();
 }
@@ -75,11 +112,14 @@ function updateSync() {
 }
 
 async function loadState() {
-  if (queue.pending()) return; // bekleyen işlem varken sunucu durumu üzerine yazılmasın
   try {
-    server = await api('GET', '/api/tabs');
+    const data = await api('GET', '/api/tabs');
+    // Bekleyen işlem varken açık masalar üzerine yazılmaz (kuyruk yanıtları zaten güncel durumu getirir);
+    // masa ayarları ve iş günü her zaman alınır.
+    server = queue.pending() ? { ...data, open: server.open } : data;
     loaded = true;
-    render();
+    if (view === 'table' && picker) renderLight();
+    else render();
   } catch (err) {
     if (err.message !== 'unauthorized') setStatus(err.message, 'error');
   }
@@ -104,6 +144,15 @@ async function loadProducts() {
 }
 
 // ---------- yardımcı arayüz ----------
+
+let noticeEl;
+function showNotice(text) {
+  noticeEl.replaceChildren(
+    el('span', { text }),
+    el('button', { type: 'button', class: 'icon-btn', text: '✕', 'aria-label': 'Kapat', onclick: () => { noticeEl.hidden = true; } }),
+  );
+  noticeEl.hidden = false;
+}
 
 function showBanner(message) {
   if (!banner) return;
@@ -358,8 +407,7 @@ function renderMove() {
 
 function renderPaid() {
   renderPaidView(body, {
-    day: server.businessDay,
-    today: server.businessDay,
+    today: businessDayOf(Date.now()), // panel gece boyu açık kalsa da "bugün" doğru olsun
     onBack: () => go('tables', null),
     onReopen: (record) => {
       push({ op: 'reopen', day: record.day, id: record.id });
@@ -402,10 +450,11 @@ export const adisyonTab = {
   mount(container) {
     root = container;
     banner = el('div', { class: 'ad-banner', role: 'alert', hidden: true });
+    noticeEl = el('div', { class: 'ad-notice', role: 'alert', hidden: true });
     syncEl = el('span', { class: 'ad-sync ok', 'aria-live': 'polite', text: '' });
     body = el('div', { class: 'ad-body' });
     toastEl = el('div', { class: 'ad-toast', role: 'status', hidden: true });
-    root.append(syncEl, banner, body, toastEl);
+    root.append(syncEl, banner, noticeEl, body, toastEl);
     updateSync();
     render();
     menuState.onChange(loadProducts); // menü kaydedilince fiyatlar güncellensin
@@ -414,6 +463,7 @@ export const adisyonTab = {
   },
   onShow() {
     loadProducts();
+    queue.start(); // önceki oturumdan kalan gönderilmemiş işlemler varsa gönder
     loadState();
   },
   isDirty: () => queue.pending() > 0,

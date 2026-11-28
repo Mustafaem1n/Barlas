@@ -1,23 +1,43 @@
 // Sıralı işlem kuyruğu: işlemler tek tek gönderilir (sunucuda oku-değiştir-yaz çakışmasın).
-// Hata olursa durur ve işlemi kaybetmeden bekler; retry()/resume() ile kaldığı yerden devam eder.
-export function createQueue({ send, onState = () => {}, onError = () => {}, onPause = () => {} }) {
-  const items = [];
+// - Geçici hata (ağ, 5xx): durur, işlemi kaybetmeden bekler; retry() ile devam eder.
+// - Oturum düştü ('unauthorized'): durur; resume() ile devam eder.
+// - Kalıcı ret (4xx): o işlem atlanır, onReject ile bildirilir, kuyruk devam eder.
+// onChange(items) her değişiklikte çağrılır (sayfa kapanırsa kaybolmasın diye saklamak için).
+export function createQueue({
+  send, initial = [], onState = () => {}, onError = () => {}, onPause = () => {},
+  onReject = () => {}, onChange = () => {},
+}) {
+  const items = [...initial];
   let running = false;
   let stopped = false;
+
+  const changed = () => onChange(items.slice());
 
   async function run() {
     if (running || stopped) return;
     running = true;
     while (items.length && !stopped) {
+      const op = items[0];
       try {
-        const state = await send(items[0]);
+        const state = await send(op);
         items.shift();
+        changed();
         onError(null);
         onState(state, items.length);
       } catch (err) {
-        stopped = true;
-        if (err && err.message === 'unauthorized') onPause();
-        else onError((err && err.message) || 'Kaydedilemedi');
+        const message = (err && err.message) || 'Kaydedilemedi';
+        const status = err && err.status;
+        if (message === 'unauthorized') {
+          stopped = true;
+          onPause();
+        } else if (status >= 400 && status < 500) {
+          items.shift();
+          changed();
+          onReject(op, message, items.length);
+        } else {
+          stopped = true;
+          onError(message);
+        }
       }
     }
     running = false;
@@ -26,6 +46,7 @@ export function createQueue({ send, onState = () => {}, onError = () => {}, onPa
   return {
     push(op) {
       items.push(op);
+      changed();
       run();
     },
     retry() {
@@ -36,6 +57,7 @@ export function createQueue({ send, onState = () => {}, onError = () => {}, onPa
       stopped = false;
       run();
     },
+    start: () => run(),
     pending: () => items.length,
     ops: () => items.slice(),
   };

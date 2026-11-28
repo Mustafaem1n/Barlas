@@ -8,6 +8,9 @@ import {
 } from '../../public/shared/tabs-logic.mjs';
 
 const OPEN = 'tabs/open';
+const APPLIED = 'tabs/applied'; // son uygulanan işlem kimlikleri (tekrar denemede çift sayım olmasın)
+const OP_ID = /^[\w-]{1,64}$/;
+const APPLIED_MAX = 200;
 const SETTINGS = 'tabs/settings';
 const PAID_ID = /^\d{14}-[a-f0-9]{6}$/;
 
@@ -43,6 +46,18 @@ async function findItem(st, itemId) {
   throw new HttpError(400, 'Bu ürün şu an satışta değil');
 }
 
+function checkLine(open, table, key) {
+  if (!(open[table]?.lines || []).some((l) => l.key === key)) {
+    throw new HttpError(409, 'Bu satır artık yok, masa güncellendi');
+  }
+}
+
+// Ödeme kaydının kimliği masadan ve açılış anından türetilir: tekrar denemede aynı kayıt üzerine yazılır.
+function paidId(table, openedAt) {
+  const h = crypto.createHash('sha256').update(`${table}|${openedAt}`).digest('hex').slice(0, 6);
+  return `${stamp(Date.parse(openedAt) || Date.now())}-${h}`;
+}
+
 async function applyOp(st, body) {
   const settings = await loadSettings(st);
   const open = (await st.get(OPEN, { type: 'json' })) || {};
@@ -57,10 +72,12 @@ async function applyOp(st, body) {
     case 'qty': {
       checkTable(settings, body.table);
       if (body.delta !== 1 && body.delta !== -1) throw new HttpError(400, 'Geçersiz adet değişikliği');
+      checkLine(open, body.table, body.key);
       return { open: changeQty(open, body.table, body.key, body.delta) };
     }
     case 'remove': {
       checkTable(settings, body.table);
+      checkLine(open, body.table, body.key);
       return { open: removeLine(open, body.table, body.key) };
     }
     case 'move': {
@@ -78,7 +95,7 @@ async function applyOp(st, body) {
       if (!table || !table.lines.length) throw new HttpError(400, 'Bu masada sipariş yok');
       const day = businessDay(now);
       const record = {
-        id: `${stamp(now.getTime())}-${crypto.randomBytes(3).toString('hex')}`,
+        id: paidId(body.table, table.openedAt),
         table: body.table,
         label: tableLabel(body.table),
         openedAt: table.openedAt,
@@ -155,9 +172,16 @@ export default async (req) => {
     }
 
     if (path === '/api/tabs' && req.method === 'POST') {
-      const body = await readBody(req);
-      const result = await applyOp(st, body || {});
+      const body = (await readBody(req)) || {};
+      const opId = typeof body.opId === 'string' && OP_ID.test(body.opId) ? body.opId : null;
+      const applied = opId ? (await st.get(APPLIED, { type: 'json' })) || [] : [];
+      if (opId && applied.includes(opId)) {
+        // Bu işlem daha önce uygulandı (yanıt yolda kaybolmuş): yeniden uygulama, güncel durumu dön.
+        return json(200, { open: (await st.get(OPEN, { type: 'json' })) || {}, duplicate: true });
+      }
+      const result = await applyOp(st, body);
       if (!result.skipWrite) await st.setJSON(OPEN, result.open);
+      if (opId) await st.setJSON(APPLIED, [...applied, opId].slice(-APPLIED_MAX));
       const out = { open: result.open };
       if (result.record) out.record = result.record;
       return json(200, out);

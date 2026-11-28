@@ -74,7 +74,11 @@ export async function api(method, url, body, opts = {}) {
     unauthorizedHandler();
     throw new Error('unauthorized');
   }
-  if (!res.ok) throw new Error(data.error || 'İşlem başarısız');
+  if (!res.ok) {
+    const err = new Error(data.error || 'İşlem başarısız');
+    err.status = res.status; // 4xx: kalıcı ret, 5xx: geçici hata
+    throw err;
+  }
   return data;
 }
 

@@ -75,3 +75,48 @@ test('kuyruk: oturum düşünce bekler, resume ile devam', async () => {
   q.resume(); await tick(); await tick(); await tick();
   assert.deepEqual(done, [1]);
 });
+
+test('kuyruk: kalıcı ret (4xx) → işlem atlanır, bildirilir, kuyruk devam eder', async () => {
+  const rejected = [];
+  const done = [];
+  const q = createQueue({
+    send: async (op) => {
+      if (op.n === 1) { const e = new Error('Bu ürün şu an satışta değil'); e.status = 400; throw e; }
+      return op;
+    },
+    onState: (s) => done.push(s.n),
+    onReject: (op, message, remaining) => rejected.push([op.n, message, remaining]),
+  });
+  q.push({ n: 1 }); q.push({ n: 2 });
+  await tick(); await tick(); await tick(); await tick();
+  assert.deepEqual(rejected, [[1, 'Bu ürün şu an satışta değil', 1]]);
+  assert.deepEqual(done, [2]);
+  assert.equal(q.pending(), 0);
+});
+
+test('kuyruk: 5xx/ağ hatası kalıcı ret sayılmaz, bekler', async () => {
+  let rejectedCalls = 0;
+  const q = createQueue({
+    send: async () => { const e = new Error('Sunucu hatası'); e.status = 502; throw e; },
+    onReject: () => { rejectedCalls++; },
+  });
+  q.push({ n: 1 });
+  await tick(); await tick();
+  assert.equal(rejectedCalls, 0);
+  assert.equal(q.pending(), 1);
+});
+
+test('kuyruk: başlangıç işlemleri ve her değişiklikte onChange (kalıcı saklama için)', async () => {
+  const snapshots = [];
+  const sent = [];
+  const q = createQueue({
+    initial: [{ n: 7 }],
+    send: async (op) => { sent.push(op.n); return op; },
+    onChange: (items) => snapshots.push(items.map((i) => i.n)),
+  });
+  q.push({ n: 8 });
+  await tick(); await tick(); await tick(); await tick();
+  assert.deepEqual(sent, [7, 8]);
+  assert.deepEqual(snapshots.at(-1), []);
+  assert.ok(snapshots.some((s) => s.join() === '7,8'));
+});

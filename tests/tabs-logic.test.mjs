@@ -88,3 +88,11 @@ test('normalizeSettings sınırlar', () => {
   assert.deepEqual(normalizeSettings({ salon: '7', garden: '2.6' }), { salon: 7, garden: 2 });
   assert.deepEqual(normalizeSettings(null), { salon: 20, garden: 0 });
 });
+
+test('businessDayOf panelde sunucuyla aynı sonucu verir', async () => {
+  const { businessDayOf } = await import('../public/shared/tabs-logic.mjs');
+  const { businessDay } = await import('../netlify/lib/time.mjs');
+  for (const iso of ['2026-12-04T21:30:00Z', '2026-12-05T01:59:00Z', '2026-12-05T02:00:00Z', '2026-12-31T23:00:00Z']) {
+    assert.equal(businessDayOf(Date.parse(iso)), businessDay(new Date(iso)), iso);
+  }
+});

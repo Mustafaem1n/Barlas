@@ -89,3 +89,8 @@ export function moveTable(open, from, to) {
 export function tableTotal(table) {
   return (table?.lines || []).reduce((sum, l) => sum + kurus(l.price) * l.qty, 0);
 }
+
+// İş günü (sunucudaki businessDay ile aynı): İstanbul saatiyle 05:00'te döner. Türkiye sabit UTC+3.
+export function businessDayOf(ms = Date.now()) {
+  return new Date(ms + (3 - 5) * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

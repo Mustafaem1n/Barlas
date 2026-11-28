@@ -7,9 +7,11 @@ const fmtTime = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', 
 const dayFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
 
 let selected = null; // görünüme geri dönülünce seçili gün korunsun
+let lastToday = null;
 
 export function renderPaidView(container, { today, onBack, onReopen, waitQueue }) {
-  if (!selected) selected = today;
+  if (!selected || lastToday !== today) selected = today; // gün döndüyse yeni güne geç
+  lastToday = today;
   const dateInput = el('input', { type: 'date', value: selected, max: today, 'aria-label': 'Gün' });
   const summary = el('div', { class: 'pd-summary' });
   const list = el('div', { class: 'pd-list' });

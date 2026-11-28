@@ -148,3 +148,38 @@ test('settings: azaltma açık masayı silecekse 409; değilse kaydeder', async 
   assert.equal(res.status, 200);
   assert.deepEqual((await (await call(auth, 'GET', '/api/tabs')).json()).settings, { salon: 12, garden: 2 });
 });
+
+test('aynı opId ile tekrar gönderilen işlem bir kez uygulanır', async () => {
+  const { auth } = await ready();
+  const a = await op(auth, { op: 'add', table: 's-1', itemId: 'cay', opId: 'op-aaa-1' });
+  const b = await op(auth, { op: 'add', table: 's-1', itemId: 'cay', opId: 'op-aaa-1' });
+  assert.equal(a.status, 200);
+  assert.equal(b.status, 200);
+  assert.equal(b.data.open['s-1'].lines[0].qty, 1);
+  const c = await op(auth, { op: 'add', table: 's-1', itemId: 'cay', opId: 'op-aaa-2' });
+  assert.equal(c.data.open['s-1'].lines[0].qty, 2);
+});
+
+test('pay: masa boşaltılırken hata olursa tekrar denemede ikinci kayıt oluşmaz', async () => {
+  const { auth, fake } = await ready();
+  await op(auth, { op: 'add', table: 's-4', itemId: 'cay' });
+  const realSet = fake.setJSON;
+  let failOnce = true;
+  fake.setJSON = async (key, value) => {
+    if (key === 'tabs/open' && failOnce) { failOnce = false; throw new Error('blob yazılamadı'); }
+    return realSet(key, value);
+  };
+  await assert.rejects(() => op(auth, { op: 'pay', table: 's-4', opId: 'pay-1' }));
+  const retry = await op(auth, { op: 'pay', table: 's-4', opId: 'pay-1' });
+  assert.equal(retry.status, 200);
+  const paid = await (await call(auth, 'GET', '/api/tabs/paid')).json();
+  assert.equal(paid.items.length, 1);
+  assert.equal(paid.total, 3000);
+});
+
+test('qty/remove bilinmeyen satır → 409', async () => {
+  const { auth } = await ready();
+  await op(auth, { op: 'add', table: 's-1', itemId: 'cay' });
+  assert.equal((await op(auth, { op: 'qty', table: 's-1', key: 'cay@9999', delta: 1 })).status, 409);
+  assert.equal((await op(auth, { op: 'remove', table: 's-1', key: 'yok@1' })).status, 409);
+});
