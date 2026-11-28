@@ -1,6 +1,5 @@
 // Fotoğrafı tarayıcıda küçültüp sunucuya yükler.
-import { api, el, setStatus } from './core.js';
-import { menuState } from './menu-state.js';
+import { api, el, setStatus, trackUpload } from './core.js';
 
 // Satırlar yükleme sürerken yeniden çizilebilir (sıralama, ekleme, silme). Yükleme durumu ve
 // "son çizilen hücre" ürün nesnesine bağlı tutulur ki yükleme bitince doğru hücre güncellensin.
@@ -73,7 +72,7 @@ export function photoCell(item, onChange) {
       uploading.add(item);
       render();
       const refresh = () => (latestRender.get(item) || render)();
-      menuState.track(uploadImage(file)
+      trackUpload(uploadImage(file)
         .then((id) => {
           item.image = id;
           onChange();

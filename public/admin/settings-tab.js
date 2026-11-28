@@ -39,6 +39,7 @@ export const settingsTab = {
     ]));
     menuState.onChange(render);
   },
+  usesMenuSave: true,
   isDirty: () => menuState.dirty,
   save: () => menuState.save(),
 };

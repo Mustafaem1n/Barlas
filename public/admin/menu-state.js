@@ -1,6 +1,6 @@
 // Menü + kafe bilgileri: Menü ve Ayarlar sekmeleri aynı belgeyi düzenler,
 // "Kaydet ve Yayınla" ikisini birlikte yayınlar.
-import { api, setStatus, $ } from './core.js';
+import { api, setStatus, $, hasPendingUploads, waitUploads } from './core.js';
 
 function normalize(data) {
   const m = JSON.parse(JSON.stringify(data && typeof data === 'object' ? data : {}));
@@ -12,7 +12,6 @@ function normalize(data) {
 
 const listeners = new Set();
 const validators = new Set();
-const pending = new Set(); // süren fotoğraf yüklemeleri
 
 function updateSaveButton() {
   const btn = $('#saveBtn');
@@ -28,13 +27,6 @@ export const menuState = {
   onChange(fn) { listeners.add(fn); },
   // fn() → ilk hata mesajı veya null; hatalı alanları kendisi işaretler
   addValidator(fn) { validators.add(fn); },
-
-  // Süren bir işi (fotoğraf yükleme) kaydetmeden önce beklenecekler listesine ekler.
-  track(promise) {
-    pending.add(promise);
-    promise.finally(() => pending.delete(promise)).catch(() => {});
-    return promise;
-  },
 
   async load() {
     const data = await api('GET', '/api/menu');
@@ -54,12 +46,12 @@ export const menuState = {
 
   async save() {
     if (!this.menu || this.saving) return;
-    if (pending.size) {
+    if (hasPendingUploads()) {
       // Yükleme bitmeden kaydedilirse fotoğraf menüye girmez; önce bitmesini bekle.
       this.saving = true;
       updateSaveButton();
       setStatus('Fotoğraf yükleniyor, bitince kaydedilecek…');
-      await Promise.allSettled([...pending]);
+      await waitUploads();
       this.saving = false;
     }
     let error = null;

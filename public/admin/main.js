@@ -3,8 +3,12 @@ import { $, api, session, setStatus, onUnauthorized, registerTab, showTab, activ
 import { menuState } from './menu-state.js';
 import { menuTab, onInvalid } from './menu-tab.js';
 import { settingsTab } from './settings-tab.js';
+import { campaignsTab } from './campaigns-tab.js';
+import { eventsTab } from './events-tab.js';
 
 registerTab(menuTab);
+registerTab(campaignsTab);
+registerTab(eventsTab);
 registerTab(settingsTab);
 onInvalid(() => showTab('menu'));
 

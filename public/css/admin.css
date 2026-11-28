@@ -272,3 +272,40 @@ body.admin {
 .photo-remove::before { content: ''; position: absolute; inset: -9px; }
 .photo-busy { font-size: 11px; color: var(--accent-soft); text-align: center; }
 .photo-thumb.missing { border-color: var(--danger); color: var(--danger); font-weight: 700; }
+
+/* ---------- Kart listeleri (kampanya / etkinlik) ---------- */
+
+.lc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.lc-top .hint { margin: 0; flex: 1; min-width: 220px; }
+.lc-list { display: grid; gap: 4px; }
+.lc-empty { color: var(--muted); text-align: center; padding: 40px 0; }
+.lcard.dirty { border-color: var(--wood); }
+.lc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.lc-status { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 10px; border-radius: 999px; }
+.lc-status.live { background: rgba(127, 191, 106, 0.14); color: var(--ok); }
+.lc-status.past { background: var(--surface-2); color: var(--muted); }
+.lc-status.new { background: var(--accent-dim); color: var(--accent-soft); }
+.lc-order { display: flex; gap: 4px; }
+.lc-body { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
+.lc-photo { display: grid; justify-items: center; gap: 6px; padding-top: 22px; }
+.lc-photo-label { font-size: 11px; color: var(--muted); text-align: center; }
+.lc-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lc-field { grid-column: span 2; }
+.lc-f-date, .lc-f-time { grid-column: span 1; }
+.lc-f-textarea { grid-column: 1 / -1; }
+.lc-hint { color: var(--muted); font-size: 12px; }
+.form .lcard textarea { resize: vertical; min-height: 60px; }
+.form .lcard input[type="date"], .form .lcard input[type="time"] { color-scheme: dark; }
+.lc-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.lc-error { color: var(--danger); font-size: 13px; font-weight: 600; flex: 1; }
+.lc-delete { margin-left: auto; }
+.btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+
+@media (max-width: 760px) {
+  .lc-body { grid-template-columns: 1fr; gap: 10px; }
+  .lc-photo { grid-template-columns: auto 1fr; justify-items: start; align-items: center; padding-top: 0; }
+  .lc-fields { grid-template-columns: 1fr 1fr; }
+  .lc-field { grid-column: 1 / -1; }
+  .lc-f-date, .lc-f-time { grid-column: span 1; }
+  .lc-top .btn { width: 100%; }
+}

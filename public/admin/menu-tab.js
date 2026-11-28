@@ -37,6 +37,7 @@ export const menuTab = {
     menuState.onChange(render);
     menuState.addValidator(validate);
   },
+  usesMenuSave: true,
   isDirty: () => menuState.dirty,
   save: () => menuState.save(),
 };

@@ -78,12 +78,31 @@ export async function api(method, url, body, opts = {}) {
   return data;
 }
 
+// ---------- süren yüklemeler ----------
+
+const pendingUploads = new Set();
+
+// Fotoğraf yüklemesini takip eder; kaydetmeden önce waitUploads() ile beklenir.
+export function trackUpload(promise) {
+  pendingUploads.add(promise);
+  promise.finally(() => pendingUploads.delete(promise)).catch(() => {});
+  return promise;
+}
+
+export function hasPendingUploads() {
+  return pendingUploads.size > 0;
+}
+
+export async function waitUploads() {
+  await Promise.allSettled([...pendingUploads]);
+}
+
 // ---------- sekmeler ----------
 
 const tabs = new Map();
 let activeId = null;
 
-// def: { id, label, mount(container), onShow?(), isDirty?(), save?() }
+// def: { id, label, mount(container), onShow?(), isDirty?(), save?(), usesMenuSave? }
 export function registerTab(def) {
   const button = el('button', {
     type: 'button',
@@ -111,6 +130,9 @@ export function showTab(id) {
     t.button.setAttribute('aria-selected', String(on));
   }
   const t = tabs.get(id);
+  // "Kaydet ve Yayınla" yalnızca menü belgesini düzenleyen sekmelerde (Menü, Ayarlar) görünür.
+  const saveBtn = $('#saveBtn');
+  if (saveBtn) saveBtn.hidden = !t.def.usesMenuSave;
   t.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (t.def.onShow) t.def.onShow();
 }
