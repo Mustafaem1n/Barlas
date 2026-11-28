@@ -166,9 +166,12 @@ body {
   height: 84px;
   border-radius: 12px;
   object-fit: cover;
-  background: var(--surface-2);
   border: 1px solid var(--border);
+  /* yüklenene kadar görünmez: bulunamayan fotoğraf hiç gri kutu göstermeden kaldırılır */
+  opacity: 0;
+  transition: opacity 0.25s;
 }
+.item-photo.loaded { opacity: 1; }
 @media (min-width: 600px) {
   .item-photo { width: 104px; height: 104px; }
 }

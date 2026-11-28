@@ -267,5 +267,7 @@ body.admin {
   cursor: pointer;
 }
 .photo-remove:hover { color: var(--danger); border-color: var(--danger); }
+/* görünür düğme küçük, dokunma alanı ~40px */
+.photo-remove::before { content: ''; position: absolute; inset: -9px; }
 .photo-busy { font-size: 11px; color: var(--accent-soft); text-align: center; }
 .photo-thumb.missing { border-color: var(--danger); color: var(--danger); font-weight: 700; }

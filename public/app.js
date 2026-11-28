@@ -83,6 +83,7 @@
           img.height = 104;
           img.loading = 'lazy';
           img.decoding = 'async';
+          img.addEventListener('load', () => img.classList.add('loaded'));
           img.addEventListener('error', () => {
             img.remove();
             li.classList.remove('has-photo');

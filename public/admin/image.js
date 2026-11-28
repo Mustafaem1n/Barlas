@@ -1,5 +1,11 @@
 // Fotoğrafı tarayıcıda küçültüp sunucuya yükler.
 import { api, el, setStatus } from './core.js';
+import { menuState } from './menu-state.js';
+
+// Satırlar yükleme sürerken yeniden çizilebilir (sıralama, ekleme, silme). Yükleme durumu ve
+// "son çizilen hücre" ürün nesnesine bağlı tutulur ki yükleme bitince doğru hücre güncellensin.
+const uploading = new WeakSet();
+const latestRender = new WeakMap();
 
 const UNREADABLE = 'Bu fotoğraf okunamadı. JPG veya PNG deneyin.';
 
@@ -60,30 +66,38 @@ export function photoCell(item, onChange) {
     type: 'file',
     accept: 'image/*',
     hidden: true,
-    onchange: async () => {
+    onchange: () => {
       const file = input.files && input.files[0];
       input.value = '';
-      if (!file) return;
-      cell.classList.add('busy');
-      cell.setAttribute('aria-busy', 'true');
-      cell.replaceChildren(input, el('span', { class: 'photo-busy', text: 'Yükleniyor…' }));
-      try {
-        item.image = await uploadImage(file);
-        onChange();
-      } catch (err) {
-        if (err.message !== 'unauthorized') setStatus(err.message, 'error');
-      } finally {
-        cell.classList.remove('busy');
-        cell.removeAttribute('aria-busy');
-        render();
-      }
+      if (!file || uploading.has(item)) return;
+      uploading.add(item);
+      render();
+      const refresh = () => (latestRender.get(item) || render)();
+      menuState.track(uploadImage(file)
+        .then((id) => {
+          item.image = id;
+          onChange();
+        })
+        .catch((err) => {
+          if (err.message !== 'unauthorized') setStatus(err.message, 'error');
+        })
+        .finally(() => {
+          uploading.delete(item);
+          refresh();
+        }));
     },
   });
   const pick = () => input.click();
 
   function render() {
     const children = [input];
-    if (item.image) {
+    const busy = uploading.has(item);
+    cell.classList.toggle('busy', busy);
+    if (busy) {
+      cell.setAttribute('aria-busy', 'true');
+      children.push(el('span', { class: 'photo-busy', text: 'Yükleniyor…' }));
+    } else if (item.image) {
+      cell.removeAttribute('aria-busy');
       children.push(
         el('button', { type: 'button', class: 'photo-thumb', title: 'Fotoğrafı değiştir', 'aria-label': 'Fotoğrafı değiştir', onclick: pick }, [
           el('img', {
@@ -107,15 +121,22 @@ export function photoCell(item, onChange) {
           title: 'Fotoğrafı kaldır',
           'aria-label': 'Fotoğrafı kaldır',
           text: '✕',
-          onclick: () => { item.image = ''; onChange(); render(); },
+          onclick: () => {
+            if (!confirm('Fotoğraf kaldırılsın mı?')) return;
+            item.image = '';
+            onChange();
+            render();
+          },
         }),
       );
     } else {
+      cell.removeAttribute('aria-busy');
       children.push(el('button', { type: 'button', class: 'photo-add', text: '+ Foto', title: 'Fotoğraf ekle', onclick: pick }));
     }
     cell.replaceChildren(...children);
   }
 
+  latestRender.set(item, render);
   render();
   return cell;
 }
