@@ -1,0 +1,257 @@
+// Kuş bakışı salon planı: görüntüleme (masaya dokun → sipariş) ve düzenleme (sürükle-bırak).
+import { el } from './core.js';
+import { ITEM_KINDS, ITEM_DEFAULTS, reconcile } from '../shared/floorplan.mjs';
+import { tableTotal, tableLabel } from '../shared/tabs-logic.mjs';
+
+const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const fmtKurus = (k) => money.format(Math.round(k / 100));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const pct = (v) => `${(v * 100).toFixed(2)}%`;
+
+function place(node, x, y) {
+  node.style.left = pct(x);
+  node.style.top = pct(y);
+}
+
+function itemNode(it, selected) {
+  const n = el('div', { class: `fp-item fp-k-${it.kind}${selected ? ' selected' : ''}` }, [el('span', { text: it.label })]);
+  place(n, it.x, it.y);
+  n.style.width = pct(it.w);
+  n.style.height = pct(it.h);
+  return n;
+}
+
+function tableNode(id, t, open, { tag = 'button', selected = false } = {}) {
+  const bill = open[id];
+  const n = el(tag, {
+    class: `fp-table${t.shape === 'round' ? ' round' : ''}${bill ? ' busy' : ''}${selected ? ' selected' : ''}`,
+    'aria-label': bill ? `${tableLabel(id)}, açık, ${fmtKurus(tableTotal(bill))}` : `${tableLabel(id)}, boş`,
+  }, [
+    el('span', { class: 'fp-no', text: id.split('-')[1] }),
+    bill ? el('span', { class: 'fp-sum', text: fmtKurus(tableTotal(bill)) }) : null,
+  ]);
+  if (tag === 'button') n.type = 'button';
+  place(n, t.x, t.y);
+  return n;
+}
+
+function strip(title, ids, open, onTap, selectedId) {
+  if (!ids.length) return null;
+  return el('section', { class: 'fp-strip' }, [
+    el('h4', { text: title }),
+    el('div', { class: 'fp-strip-row' }, ids.map((id) => {
+      const bill = open[id];
+      return el('button', {
+        type: 'button',
+        class: `ad-tile fp-mini${bill ? ' busy' : ''}${selectedId === id ? ' selected' : ''}`,
+        'aria-label': tableLabel(id),
+        onclick: () => onTap(id),
+      }, [
+        el('span', { class: 'ad-tile-no', text: id.split('-')[1] }),
+        bill ? el('span', { class: 'ad-tile-sum', text: fmtKurus(tableTotal(bill)) }) : null,
+      ]);
+    })),
+  ]);
+}
+
+// ---------- görüntüleme ----------
+
+export function renderPlanView(container, { plan, settings, open, onPick, onEdit }) {
+  const { plan: p, unplaced } = reconcile(plan, settings.salon);
+  const stage = el('div', { class: 'fp-stage' }, [
+    ...p.items.map((it) => itemNode(it, false)),
+    ...Object.entries(p.tables).map(([id, t]) => {
+      const n = tableNode(id, t, open);
+      n.addEventListener('click', () => onPick(id));
+      return n;
+    }),
+  ]);
+  const gardenIds = Array.from({ length: settings.garden }, (_, i) => `b-${i + 1}`);
+  container.append(...[
+    stage,
+    strip('Yerleşmemiş salon masaları', unplaced, open, onPick),
+    strip('Bahçe', gardenIds, open, onPick),
+    el('div', { class: 'fp-edit-row' }, [
+      el('button', { type: 'button', class: 'btn ghost', text: 'Planı düzenle', onclick: onEdit }),
+    ]),
+  ].filter(Boolean)); // boş şeritler (null) metin olarak eklenmesin
+}
+
+// ---------- düzenleme ----------
+
+// draft yerinde değiştirilir; her değişiklikte onChange çağrılır.
+export function renderPlanEditor(container, { draft, settings, open, onChange, onSave, onCancel }) {
+  let selected = null; // { type: 'table'|'item', id }
+  let placing = null; // yerleşmemiş masa: plana dokununca oraya konur
+
+  const stage = el('div', { class: 'fp-stage editing' });
+  const tools = el('div', { class: 'fp-tools' });
+  const ctx = el('div', { class: 'fp-ctx' });
+  const trayBox = el('div');
+
+  function select(sel) {
+    selected = sel;
+    draw();
+  }
+
+  function drag(node, get, set) {
+    node.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      node.setPointerCapture(e.pointerId);
+      const rect = stage.getBoundingClientRect();
+      const start = { x: e.clientX, y: e.clientY };
+      const orig = get();
+      let moved = false;
+      const move = (ev) => {
+        const dx = ev.clientX - start.x;
+        const dy = ev.clientY - start.y;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        const x = clamp(orig.x + dx / rect.width, 0.03, 0.97);
+        const y = clamp(orig.y + dy / rect.height, 0.03, 0.97);
+        set(Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000);
+        place(node, x, y);
+      };
+      const end = () => {
+        node.removeEventListener('pointermove', move);
+        node.removeEventListener('pointerup', end);
+        node.removeEventListener('pointercancel', end);
+        if (moved) onChange();
+        node.dispatchEvent(new CustomEvent('fp-tap', { detail: { moved } }));
+      };
+      node.addEventListener('pointermove', move);
+      node.addEventListener('pointerup', end);
+      node.addEventListener('pointercancel', end);
+    });
+  }
+
+  function drawStage() {
+    const nodes = [];
+    for (const it of draft.items) {
+      const n = itemNode(it, selected?.type === 'item' && selected.id === it.id);
+      drag(n, () => ({ x: it.x, y: it.y }), (x, y) => { it.x = x; it.y = y; });
+      n.addEventListener('fp-tap', () => select({ type: 'item', id: it.id }));
+      nodes.push(n);
+    }
+    for (const [id, t] of Object.entries(draft.tables)) {
+      const n = tableNode(id, t, open, { tag: 'div', selected: selected?.type === 'table' && selected.id === id });
+      drag(n, () => ({ x: t.x, y: t.y }), (x, y) => { t.x = x; t.y = y; });
+      n.addEventListener('fp-tap', () => select({ type: 'table', id }));
+      nodes.push(n);
+    }
+    stage.replaceChildren(...nodes);
+    stage.classList.toggle('placing', Boolean(placing));
+  }
+
+  // Yerleşmemiş masa seçiliyse plana dokunulan yere konur.
+  stage.addEventListener('click', (e) => {
+    if (!placing || e.target !== stage) return;
+    const rect = stage.getBoundingClientRect();
+    draft.tables[placing] = {
+      x: Math.round(clamp((e.clientX - rect.left) / rect.width, 0.03, 0.97) * 10000) / 10000,
+      y: Math.round(clamp((e.clientY - rect.top) / rect.height, 0.03, 0.97) * 10000) / 10000,
+      shape: 'square',
+    };
+    selected = { type: 'table', id: placing };
+    placing = null;
+    onChange();
+    draw();
+  });
+
+  function drawTools() {
+    const add = (kind) => () => {
+      let label = ITEM_KINDS[kind];
+      if (kind === 'custom') {
+        label = (prompt('Bu yerin adı ne olsun? (ör. Mutfak)') || '').trim().slice(0, 20);
+        if (!label) return;
+      }
+      const id = `o-${Math.random().toString(16).slice(2, 10)}`;
+      draft.items.push({ id, kind, label, x: 0.5, y: 0.5, ...ITEM_DEFAULTS[kind] });
+      selected = { type: 'item', id };
+      onChange();
+      draw();
+    };
+    tools.replaceChildren(
+      ...['door', 'cashier', 'wc', 'bar', 'stage'].map((k) => el('button', { type: 'button', class: 'btn', text: `+ ${ITEM_KINDS[k]}`, onclick: add(k) })),
+      el('button', { type: 'button', class: 'btn', text: '+ Diğer', onclick: add('custom') }),
+    );
+  }
+
+  function drawCtx() {
+    if (!selected) {
+      ctx.replaceChildren(el('p', { class: 'hint', text: placing
+        ? `${tableLabel(placing)}: plan üzerinde koymak istediğiniz yere dokunun.`
+        : 'Masaları ve yerleri sürükleyerek taşıyın. Ayarlamak için birine dokunun.' }));
+      return;
+    }
+    if (selected.type === 'table') {
+      const t = draft.tables[selected.id];
+      const shape = (s) => () => { t.shape = s; onChange(); draw(); };
+      ctx.replaceChildren(
+        el('strong', { text: tableLabel(selected.id) }),
+        el('button', { type: 'button', class: `btn${t.shape !== 'round' ? ' primary' : ''}`, text: 'Kare', onclick: shape('square') }),
+        el('button', { type: 'button', class: `btn${t.shape === 'round' ? ' primary' : ''}`, text: 'Yuvarlak', onclick: shape('round') }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Tamam', onclick: () => select(null) }),
+      );
+      return;
+    }
+    const it = draft.items.find((x) => x.id === selected.id);
+    if (!it) { selected = null; drawCtx(); return; }
+    const resize = (f) => () => {
+      it.w = Math.round(clamp(it.w * f, 0.04, 0.8) * 10000) / 10000;
+      it.h = Math.round(clamp(it.h * f, 0.04, 0.8) * 10000) / 10000;
+      onChange();
+      draw();
+    };
+    ctx.replaceChildren(
+      el('strong', { text: it.label }),
+      el('button', { type: 'button', class: 'btn', text: 'Büyüt', onclick: resize(1.2) }),
+      el('button', { type: 'button', class: 'btn', text: 'Küçült', onclick: resize(1 / 1.2) }),
+      el('button', {
+        type: 'button',
+        class: 'btn ghost danger',
+        text: 'Sil',
+        onclick: () => {
+          draft.items = draft.items.filter((x) => x.id !== it.id);
+          selected = null;
+          onChange();
+          draw();
+        },
+      }),
+      el('button', { type: 'button', class: 'btn ghost', text: 'Tamam', onclick: () => select(null) }),
+    );
+  }
+
+  function drawTray() {
+    const unplaced = [];
+    for (let i = 1; i <= settings.salon; i++) if (!draft.tables[`s-${i}`]) unplaced.push(`s-${i}`);
+    trayBox.replaceChildren(...[strip('Yerleşmemiş masalar — seçip plana dokunun', unplaced, open, (id) => {
+      placing = placing === id ? null : id;
+      selected = null;
+      draw();
+    }, placing)].filter(Boolean));
+  }
+
+  function draw() {
+    drawStage();
+    drawCtx();
+    drawTray();
+  }
+
+  drawTools();
+  draw();
+  container.append(
+    el('div', { class: 'fp-edit-head' }, [
+      el('h3', { class: 'ad-group-title', text: 'Planı düzenle' }),
+      el('div', { class: 'fp-edit-actions' }, [
+        el('button', { type: 'button', class: 'btn ghost', text: 'İptal', onclick: onCancel }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Kaydet', onclick: onSave }),
+      ]),
+    ]),
+    tools,
+    ctx,
+    stage,
+    trayBox,
+  );
+}

@@ -8,6 +8,8 @@ import {
   addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf,
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
+import { renderPlanView, renderPlanEditor } from './floorplan-view.js';
+import { normalizePlan } from '../shared/floorplan.mjs';
 
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 export const fmtKurus = (k) => money.format(k / 100);
@@ -27,6 +29,23 @@ let view = 'tables'; // tables | table | close | move | paid
 let current = null; // açık masa kimliği
 let picker = null; // { search, list, refresh }
 let noMenu = false; // menü hiç kaydedilmemiş
+
+// Kuş bakışı plan
+const MODE_KEY = 'barlas_tables_view';
+let tablesMode = (() => { try { return localStorage.getItem(MODE_KEY) === 'plan' ? 'plan' : 'list'; } catch { return 'list'; } })();
+let planData = null; // { plan, saved }
+let planDraft = null; // düzenlenen kopya
+let planDirty = false;
+
+async function loadPlan() {
+  try {
+    const data = await api('GET', '/api/floorplan');
+    planData = { plan: normalizePlan(data.plan), saved: data.saved };
+    if (view === 'tables') render();
+  } catch (err) {
+    if (err.message !== 'unauthorized') setStatus(err.message, 'error');
+  }
+}
 
 // ---------- sunucu + kuyruk ----------
 
@@ -216,17 +235,75 @@ function tableGrid(open, onPick, disabledId) {
     .filter(Boolean);
 }
 
+function setMode(mode) {
+  tablesMode = mode;
+  try { localStorage.setItem(MODE_KEY, mode); } catch { /* yok say */ }
+  render();
+}
+
 function renderTables() {
   const open = display();
   const openIds = Object.keys(open);
   const sum = openIds.reduce((s, id) => s + tableTotal(open[id]), 0);
+  const toggle = el('div', { class: 'seg', role: 'group', 'aria-label': 'Görünüm' }, [
+    el('button', { type: 'button', class: tablesMode === 'list' ? 'active' : '', 'aria-pressed': String(tablesMode === 'list'), text: 'Liste', onclick: () => setMode('list') }),
+    el('button', { type: 'button', class: tablesMode === 'plan' ? 'active' : '', 'aria-pressed': String(tablesMode === 'plan'), text: 'Plan', onclick: () => setMode('plan') }),
+  ]);
   body.replaceChildren(
     el('div', { class: 'ad-top' }, [
       el('p', { class: 'ad-summary', text: openIds.length ? `${openIds.length} açık masa · ${fmtKurus(sum)}` : 'Açık masa yok' }),
+      toggle,
       el('button', { type: 'button', class: 'btn', text: 'Ödenenler', onclick: () => go('paid', null) }),
     ]),
-    ...tableGrid(open, (id) => go('table', id)),
   );
+  if (tablesMode === 'plan') {
+    if (!planData) {
+      body.append(el('p', { class: 'hint', text: 'Plan yükleniyor…' }));
+      loadPlan();
+      return;
+    }
+    renderPlanView(body, {
+      plan: planData.plan,
+      settings: server.settings,
+      open,
+      onPick: (id) => go('table', id),
+      onEdit: () => {
+        planDraft = JSON.parse(JSON.stringify(planData.plan));
+        planDirty = false;
+        go('planEdit', null);
+      },
+    });
+    return;
+  }
+  body.append(...tableGrid(open, (id) => go('table', id)));
+}
+
+function renderPlanEdit() {
+  body.replaceChildren();
+  renderPlanEditor(body, {
+    draft: planDraft,
+    settings: server.settings,
+    open: display(),
+    onChange: () => { planDirty = true; },
+    onCancel: () => {
+      if (planDirty && !confirm('Plandaki değişiklikler kaydedilmeyecek. Çıkılsın mı?')) return;
+      planDraft = null;
+      planDirty = false;
+      go('tables', null);
+    },
+    onSave: async () => {
+      try {
+        const data = await api('PUT', '/api/floorplan', planDraft);
+        planData = { plan: normalizePlan(data.plan), saved: true };
+        planDraft = null;
+        planDirty = false;
+        go('tables', null);
+        toast('Plan kaydedildi');
+      } catch (err) {
+        if (err.message !== 'unauthorized') setStatus(err.message, 'error');
+      }
+    },
+  });
 }
 
 // ---------- masa detayı ----------
@@ -433,6 +510,7 @@ function render() {
   else if (view === 'close') renderClose();
   else if (view === 'move') renderMove();
   else if (view === 'paid') renderPaid();
+  else if (view === 'planEdit') renderPlanEdit();
   else renderTables();
 }
 
@@ -459,12 +537,13 @@ export const adisyonTab = {
     render();
     menuState.onChange(loadProducts); // menü kaydedilince fiyatlar güncellensin
     window.addEventListener('barlas:login', () => queue.resume());
-    window.addEventListener('barlas:tables', () => { loaded = false; loadState(); });
+    window.addEventListener('barlas:tables', () => { loadState(); loadPlan(); });
   },
   onShow() {
     loadProducts();
     queue.start(); // önceki oturumdan kalan gönderilmemiş işlemler varsa gönder
     loadState();
+    if (view !== 'planEdit') loadPlan();
   },
-  isDirty: () => queue.pending() > 0,
+  isDirty: () => queue.pending() > 0 || (view === 'planEdit' && planDirty),
 };

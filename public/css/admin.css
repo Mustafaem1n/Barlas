@@ -542,3 +542,104 @@ body.admin {
   font-weight: 600;
 }
 .ad-notice span { flex: 1; }
+
+/* ---------- Kuş bakışı salon planı ---------- */
+
+.ad-top { flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.seg button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button.active { background: var(--accent); color: var(--on-accent); }
+
+.fp-stage {
+  position: relative;
+  width: min(100%, calc(68vh * 4 / 3)); /* geniş ekranda sayfadan taşmasın */
+  aspect-ratio: 4 / 3;
+  margin: 10px auto 0;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 5% 6.667%,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 5% 6.667%,
+    var(--surface);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.fp-stage.editing { touch-action: none; border-color: var(--wood); }
+.fp-stage.placing { cursor: crosshair; outline: 2px dashed var(--accent); outline-offset: -4px; }
+
+.fp-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px dashed rgba(168, 151, 127, 0.5);
+  background: rgba(138, 90, 52, 0.16);
+  color: var(--muted);
+  font-size: clamp(9px, 2.2cqw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow: hidden;
+  user-select: none;
+}
+.fp-item span { padding: 0 4px; }
+.fp-stage.editing .fp-item { cursor: grab; }
+
+.fp-table {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(44px, 8.5%, 76px);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  z-index: 1;
+}
+.fp-table.round { border-radius: 50%; }
+.fp-table.busy {
+  background: linear-gradient(160deg, #4a3119, #2a1f15);
+  border-color: var(--accent);
+  color: var(--accent-soft);
+}
+.fp-no { font-family: var(--display); font-weight: 700; font-size: clamp(15px, 3.2cqw, 22px); line-height: 1; }
+.fp-sum { font-size: clamp(9px, 1.7cqw, 12px); font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.fp-stage.editing .fp-table { cursor: grab; }
+.fp-table.selected, .fp-item.selected { outline: 2px solid var(--accent-soft); outline-offset: 2px; z-index: 2; }
+
+.fp-strip { margin-top: 14px; }
+.fp-strip h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.fp-strip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.fp-mini { width: 64px; aspect-ratio: 1 / 1; min-height: 0; }
+.fp-mini .ad-tile-no { font-size: 18px; }
+.fp-mini.selected { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.fp-edit-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+.fp-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fp-edit-actions { display: flex; gap: 8px; }
+.fp-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.fp-tools .btn { min-height: 40px; padding: 8px 12px; }
+.fp-ctx { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
+.fp-ctx .hint { margin: 0; }
