@@ -94,3 +94,20 @@ export function tableTotal(table) {
 export function businessDayOf(ms = Date.now()) {
   return new Date(ms + (3 - 5) * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
+
+// Panel sekmesinde gösterilecek açık masa özeti: salon önce (sayıca sıralı), sonra bahçe "B<n>".
+export function openTablesSummary(open, max = 4) {
+  const ids = Object.keys(open || {}).filter((id) => open[id]?.lines?.length);
+  ids.sort((a, b) => {
+    const [ga, na] = a.split('-');
+    const [gb, nb] = b.split('-');
+    return ga === gb ? Number(na) - Number(nb) : ga === 's' ? -1 : 1;
+  });
+  const short = ids.map((id) => (id.startsWith('b-') ? `B${id.slice(2)}` : id.slice(2)));
+  const head = short.slice(0, max).join(' · ');
+  return {
+    count: ids.length,
+    short: ids.length > max ? `${head} +${ids.length - max}` : head,
+    full: ids.length ? `Açık: ${ids.map(tableLabel).join(', ')}` : '',
+  };
+}

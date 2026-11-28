@@ -96,3 +96,13 @@ test('businessDayOf panelde sunucuyla aynı sonucu verir', async () => {
     assert.equal(businessDayOf(Date.parse(iso)), businessDay(new Date(iso)), iso);
   }
 });
+
+test('openTablesSummary: sıralı kısa ve uzun özet', async () => {
+  const { openTablesSummary } = await import('../public/shared/tabs-logic.mjs');
+  const t = { openedAt: 'x', lines: [{ qty: 1 }] };
+  assert.deepEqual(openTablesSummary({}), { count: 0, short: '', full: '' });
+  assert.deepEqual(openTablesSummary({ 's-7': t, 's-4': t }), { count: 2, short: '4 · 7', full: 'Açık: Masa 4, Masa 7' });
+  assert.deepEqual(openTablesSummary({ 'b-2': t, 's-10': t, 's-2': t }), { count: 3, short: '2 · 10 · B2', full: 'Açık: Masa 2, Masa 10, Bahçe 2' });
+  const many = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`s-${n}`, t]));
+  assert.equal(openTablesSummary(many).short, '1 · 2 · 3 · 4 +3');
+});

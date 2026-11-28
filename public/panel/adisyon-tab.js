@@ -1,11 +1,11 @@
 // Adisyon sekmesi: masalar, masa detayı, arama kutulu ürün seçici.
 // İşlemler sıraya konup tek tek sunucuya gider; ekranda hemen (iyimser) görünür.
-import { api, el, setStatus } from './core.js';
+import { api, el, setStatus, setTabBadge, setTabAlert, activeTab, session } from './core.js';
 import { menuState } from './menu-state.js';
 import { fold, matches } from '../shared/search.mjs';
 import { createQueue } from '../shared/queue.mjs';
 import {
-  addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf,
+  addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf, openTablesSummary,
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
 import { renderPlanView, renderPlanEditor } from './floorplan-view.js';
@@ -130,8 +130,17 @@ function push(op) {
   renderLight();
 }
 
+// Başka sekmedeyken Adisyon sekmesi ışıklanır ve açık masaları yazar (ör. "4 · 7").
+function updateTabIndicator() {
+  const sum = openTablesSummary(display());
+  const away = activeTab()?.id !== 'adisyon';
+  setTabBadge('adisyon', away ? sum.short : '');
+  setTabAlert('adisyon', away && sum.count > 0, sum.full);
+}
+
 // Kasadaki kişi her işlemin kaydedildiğini görsün.
 function updateSync() {
+  updateTabIndicator();
   if (!syncEl) return;
   const n = queue.pending();
   root.dataset.pending = String(n);
@@ -534,6 +543,7 @@ function renderPaid() {
 
 function render() {
   if (!body) return;
+  updateTabIndicator();
   if (!loaded) {
     body.replaceChildren(loadError
       ? el('div', { class: 'ad-loaderr' }, [
@@ -554,6 +564,7 @@ function render() {
 
 // Arama kutusunu ve kaydırmayı bozmadan yalnızca değişen kısımları günceller.
 function renderLight() {
+  updateTabIndicator();
   if (view === 'table' && picker) {
     renderTableLines();
     picker.refresh();
@@ -576,6 +587,13 @@ export const adisyonTab = {
     menuState.onChange(loadProducts); // menü kaydedilince fiyatlar güncellensin
     window.addEventListener('barlas:login', () => queue.resume());
     window.addEventListener('barlas:tables', () => { loadState(); loadPlan(); });
+    window.addEventListener('barlas:tab', () => setTimeout(updateTabIndicator, 0));
+    // Başka sekmedeyken de açık masa bilgisi güncel kalsın (dakikada bir).
+    setInterval(() => {
+      if (!session.token || document.getElementById('editorView').hidden) return;
+      if (activeTab()?.id === 'adisyon' || queue.pending() || document.visibilityState !== 'visible') return;
+      loadState();
+    }, 60_000);
   },
   onShow() {
     loadProducts();

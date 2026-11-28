@@ -133,6 +133,7 @@ export function showTab(id) {
     t.button.classList.toggle('active', on);
     t.button.setAttribute('aria-selected', String(on));
   }
+  window.dispatchEvent(new CustomEvent('barlas:tab', { detail: id }));
   const t = tabs.get(id);
   // "Kaydet ve Yayınla" yalnızca menü belgesini düzenleyen sekmelerde (Menü, Ayarlar) görünür.
   const saveBtn = $('#saveBtn');
@@ -152,6 +153,14 @@ export function setTabBadge(id, count) {
   const badge = t.button.querySelector('.tab-badge');
   badge.textContent = String(count);
   badge.hidden = !count;
+}
+
+// Sekmeyi ışıklandırır (ör. Adisyon: başka sekmedeyken açık masa varsa).
+export function setTabAlert(id, on, title = '') {
+  const t = tabs.get(id);
+  if (!t) return;
+  t.button.classList.toggle('alert', Boolean(on));
+  t.button.title = on ? title : '';
 }
 
 export function anyDirty() {
