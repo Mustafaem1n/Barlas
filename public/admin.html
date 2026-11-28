@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#14110f">
   <meta name="robots" content="noindex">
   <title>Barlas — Yönetim Paneli</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body class="admin">
-  <section id="loginView" class="login-card" hidden>
-    <h1 class="logo">Barlas<span class="dot">.</span></h1>
+  <section id="loginView" class="login-card form" hidden>
+    <img class="login-logo" src="/brand/logo-sm.jpg" alt="Barlas" width="320" height="320">
     <p>Yönetim Paneli</p>
     <form id="loginForm">
       <input type="text" id="username" placeholder="Kullanıcı adı" required autocomplete="username" aria-label="Kullanıcı adı">
@@ -26,43 +28,23 @@
 
   <section id="editorView" hidden>
     <header class="admin-bar">
-      <div class="admin-brand">Barlas<span class="dot">.</span><small>Yönetim</small></div>
+      <div class="admin-brand">
+        <img src="/brand/logo-sm.jpg" alt="" width="40" height="40">
+        <span>Barlas<small>Yönetim</small></span>
+      </div>
       <div class="admin-actions">
         <span id="status" class="status" role="status"></span>
         <a href="/" target="_blank" rel="noopener" class="btn ghost">Menüyü Gör</a>
-        <button id="saveBtn" class="btn primary" title="Ctrl+S">Kaydet ve Yayınla</button>
+        <button id="saveBtn" class="btn primary" title="Ctrl+S" disabled>Kaydet ve Yayınla</button>
         <button id="logoutBtn" class="btn ghost">Çıkış</button>
       </div>
+      <nav id="tabs" class="tabs" role="tablist" aria-label="Bölümler"></nav>
     </header>
 
-    <main class="admin-main">
-      <section class="panel">
-        <h2>Kafe Bilgileri</h2>
-        <div class="grid" id="cafeFields"></div>
-      </section>
-
-      <section class="panel">
-        <h2>Toplu Fiyat Güncelleme</h2>
-        <div class="bulk">
-          <input id="bulkPercent" type="number" step="any" placeholder="% oran" aria-label="Yüzde">
-          <select id="bulkCategory" aria-label="Kategori"></select>
-          <select id="bulkRound" aria-label="Yuvarlama">
-            <option value="0">Yuvarlama yok</option>
-            <option value="1">1 ₺'ye yuvarla</option>
-            <option value="5" selected>5 ₺'ye yuvarla</option>
-            <option value="10">10 ₺'ye yuvarla</option>
-          </select>
-          <button id="bulkApply" class="btn">Uygula</button>
-        </div>
-        <p class="hint">%10 zam için 10, %5 indirim için -5 yazın. "Kaydet ve Yayınla"ya basana kadar menüde görünmez.</p>
-      </section>
-
-      <div id="categories"></div>
-      <button id="addCategory" class="btn add-cat">+ Kategori Ekle</button>
-    </main>
+    <main class="admin-main form" id="tabPanels"></main>
   </section>
 
-  <script src="menu.js"></script>
-  <script src="admin.js"></script>
+  <script src="/menu.js"></script>
+  <script type="module" src="/admin/main.js"></script>
 </body>
 </html>
