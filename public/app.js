@@ -41,6 +41,8 @@
 
   function render(menu) {
     const cafe = menu.cafe || {};
+    // Diğer modüller (teklif formu) kafe bilgisine buradan ulaşır.
+    window.BARLAS_CAFE = cafe;
 
     if (cafe.name) {
       $('#cafeName').textContent = cafe.name;

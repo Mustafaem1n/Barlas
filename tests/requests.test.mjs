@@ -1,7 +1,8 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import handler from '../netlify/functions/requests.mjs';
-import { normalizePhone, formatPhone } from '../netlify/lib/requests.mjs';
+import { normalizePhone, formatPhone, ORG_TYPES } from '../netlify/lib/requests.mjs';
 import { setup } from './helpers/env.mjs';
 
 const at = (iso) => { mock.timers.reset(); mock.timers.enable({ apis: ['Date'], now: Date.parse(iso) }); };
@@ -129,3 +130,8 @@ test('PATCH called → newCount düşer; DELETE → silinir; geçersiz id → 40
   assert.equal((await call('DELETE', auth, { query: `?id=${item.id}` })).status, 404);
 });
 
+test('istemci tür listesi sunucuyla aynı', () => {
+  let src = '';
+  try { src = readFileSync(new URL('../public/site/request-form.js', import.meta.url), 'utf8'); } catch { /* henüz yok */ }
+  for (const t of ORG_TYPES) assert.ok(src.includes(`'${t}'`), `istemcide eksik: ${t}`);
+});
