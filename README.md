@@ -9,12 +9,13 @@ Netlify üzerinde ücretsiz çalışır: sunucu ve veritabanı gerekmez.
 public/                  → Yayındaki site
   index.html, app.js     → Müşterinin gördüğü menü (QR ile açılan sayfa)
   site/                  → Kampanya, etkinlik ve teklif formu kodları
+  shared/                → Hem sitenin/panelin hem sunucunun kullandığı ortak kurallar (adisyon, arama)
   admin.html             → Yönetim paneli (/admin)
   admin/                 → Panelin kodları (her sekme ayrı dosya)
   css/                   → Tasarım (renkler css/tokens.css en üstünde)
   brand/                 → Logo dosyaları
   menu.js                → Başlangıç menüsü (panelden ilk kayıttan sonra kullanılmaz)
-netlify/functions/       → Backend: giriş, menü, fotoğraf, kampanya, etkinlik, talepler
+netlify/functions/       → Backend: giriş, menü, fotoğraf, kampanya, etkinlik, talepler, adisyon
 netlify/lib/             → Ortak kodlar (oturum, doğrulama, veri deposu)
 tests/                   → Otomatik testler
 assets/                  → Logonun orijinal dosyası (sitede yayınlanmaz)
@@ -61,6 +62,19 @@ Kafe adı, slogan, adres, telefon ve saatler **Ayarlar** sekmesinde.
 - Fotoğrafı olmayan ürün menüde sadece yazı olarak görünür.
 - Değişiklik **Kaydet ve Yayınla**'ya basınca menüye yansır.
 Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanır.
+
+### Adisyon (masa hesapları)
+- Panel **Adisyon** sekmesiyle açılır. Boş masalar düz, açık masalar bronz renkte ve tutarıyla görünür.
+- Masaya dokun → **Ürün ara** kutusuna yaz ("cay", "kunefe" gibi Türkçe harfsiz yazmak da olur) → ürüne dokun.
+  Her dokunuş 1 adet ekler; satırdaki **− / +** ile adet, **✕** ile silme.
+- Her işlem anında kaydedilir; sağ üstte **Kaydedildi ✓** görünür. İnternet koparsa kırmızı uyarı çıkar,
+  bağlantı gelince **Tekrar dene**'ye bas — hiçbir sipariş kaybolmaz.
+- Masa kalkarken **Masayı kapat** → büyük toplamı göster → **Ödendi**.
+- **Taşı / birleştir**: masanın siparişlerini başka masaya taşır; dolu masaya taşırsan siparişler birleşir.
+- **Ödenenler**: o günün kapanan masaları ve günün toplamı. Gün sabah **05:00**'te değişir
+  (gece 01:00'de kapanan masa önceki güne yazılır). Yanlışlıkla kapatılan masayı **Geri al** ile yeniden aç.
+- Masa sayılarını (salon ve bahçe) **Ayarlar → Masalar**'dan değiştir.
+- Adisyon, menünün **yayındaki** fiyatlarını kullanır; menüyü en az bir kez **Kaydet ve Yayınla** ile kaydetmiş olmalısın.
 
 ### Kampanyalar
 - **Kampanyalar** sekmesi → **+ Yeni kampanya** → başlık, açıklama, bitiş tarihi (ve istersen saati), isteğe bağlı görsel → **Kaydet**.

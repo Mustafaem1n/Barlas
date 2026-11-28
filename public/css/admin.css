@@ -526,3 +526,7 @@ body.admin {
 .ad-sync { display: block; text-align: right; font-size: 12px; font-weight: 600; min-height: 18px; margin: -8px 0 4px; }
 .ad-sync.ok { color: var(--ok); }
 .ad-sync.busy { color: var(--accent-soft); }
+.tables-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.tables-msg { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tables-msg.ok { color: var(--ok); }
+.tables-msg.error { color: var(--danger); }
