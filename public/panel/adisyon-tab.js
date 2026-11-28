@@ -139,9 +139,14 @@ function updateSync() {
   syncEl.textContent = n ? `Kaydediliyor… (${n})` : 'Kaydedildi ✓';
 }
 
+let loadError = null; // masalar yüklenemediyse mesaj
+let retryTimer = null;
+
 async function loadState() {
   try {
     const data = await api('GET', '/api/tabs');
+    loadError = null;
+    clearTimeout(retryTimer);
     // Bekleyen işlem varken açık masalar üzerine yazılmaz (kuyruk yanıtları zaten güncel durumu getirir);
     // masa ayarları ve iş günü her zaman alınır.
     server = queue.pending() ? { ...data, open: server.open } : data;
@@ -149,7 +154,15 @@ async function loadState() {
     if (view === 'table' && picker) renderLight();
     else render();
   } catch (err) {
-    if (err.message !== 'unauthorized') setStatus(err.message, 'error');
+    if (err.message === 'unauthorized') return;
+    setStatus(err.message, 'error');
+    // "Yükleniyor…"da takılı kalma: hatayı göster ve kısa süre sonra kendiliğinden tekrar dene.
+    if (!loaded) {
+      loadError = err.message;
+      render();
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(loadState, 10_000);
+    }
   }
 }
 
@@ -522,7 +535,13 @@ function renderPaid() {
 function render() {
   if (!body) return;
   if (!loaded) {
-    body.replaceChildren(el('p', { class: 'hint', text: 'Yükleniyor…' }));
+    body.replaceChildren(loadError
+      ? el('div', { class: 'ad-loaderr' }, [
+        el('p', { text: `Masalar yüklenemedi: ${loadError}` }),
+        el('p', { class: 'hint', text: 'Birkaç saniye içinde kendiliğinden tekrar denenecek.' }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Tekrar dene', onclick: () => { loadError = null; render(); loadState(); } }),
+      ])
+      : el('p', { class: 'hint', text: 'Yükleniyor…' }));
     return;
   }
   if (view === 'table') renderTable();

@@ -16,6 +16,9 @@ export function store() {
     if (!redis || redis.url !== url) redis = { url, st: createRedisStore({ url, token, fetch: (...a) => globalThis.fetch(...a) }) };
     return redis.st;
   }
+  if (env.VERCEL) {
+    throw new Error('Veri deposu bağlı değil: Vercel\'de Storage → Upstash Redis ekleyip projeye bağlayın, sonra Redeploy yapın');
+  }
   return getStore({ name: 'barlas', consistency: 'strong' });
 }
 

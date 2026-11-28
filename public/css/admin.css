@@ -650,3 +650,5 @@ body.admin {
 
 .fp-in { display: flex; flex-direction: column; align-items: center; gap: 1px; transform: rotate(calc(-1 * var(--rot, 0deg))); }
 .fp-angle { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.ad-loaderr { padding: 20px; border-radius: 14px; border: 1px solid var(--danger); background: rgba(229, 103, 90, 0.08); }
+.ad-loaderr p:first-child { margin-top: 0; font-weight: 700; color: var(--text); }

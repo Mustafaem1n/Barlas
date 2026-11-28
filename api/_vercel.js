@@ -7,6 +7,17 @@ function clientIp(req) {
 }
 
 export function vercel(handler, { params } = {}) {
-  const run = (req) => handler(req, { params: params ? params(new URL(req.url)) : {}, ip: clientIp(req) });
+  const run = async (req) => {
+    try {
+      return await handler(req, { params: params ? params(new URL(req.url)) : {}, ip: clientIp(req) });
+    } catch (err) {
+      // Beklenmeyen hata: panel anlaşılır mesaj gösterebilsin diye JSON dön.
+      console.error(err);
+      return new Response(JSON.stringify({ error: err.message || 'Sunucu hatası' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+  };
   return { GET: run, POST: run, PUT: run, PATCH: run, DELETE: run };
 }
