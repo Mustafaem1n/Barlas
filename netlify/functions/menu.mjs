@@ -1,6 +1,7 @@
 import { store } from '../lib/store.mjs';
 import { json, isAuthed } from '../lib/auth.mjs';
 import { validateMenu } from '../lib/validate.mjs';
+import { deleteOrphanImages } from '../lib/images.mjs';
 
 // GET  /api/menu → yayındaki menü (henüz kaydedilmemişse { menu: null }; site menu.js'i kullanır)
 // PUT  /api/menu → menüyü kaydeder (giriş gerekli), anında yayına girer
@@ -32,6 +33,10 @@ export default async (req) => {
     const previous = await st.get('menu', { type: 'json' });
     if (previous) await st.setJSON('menu-yedek', previous);
     await st.setJSON('menu', menu);
+    // Artık kullanılmayan fotoğrafları temizle; temizlik başarısız olsa da kayıt başarılı sayılır.
+    try {
+      await deleteOrphanImages(st, previous, menu);
+    } catch { /* yut */ }
     return json(200, { menu });
   }
 
