@@ -34,3 +34,10 @@ test('eventEndsAt: bitiş saati aynı gün', () => {
 test('eventEndsAt: bitiş başlangıçtan önceyse ertesi gün', () => {
   assert.equal(eventEndsAt({ date: '2026-12-04', time: '22:00', endTime: '02:00' }).toISOString(), '2026-12-04T23:00:00.000Z');
 });
+
+test('businessDay: İstanbul 00:30 önceki gün, 05:00 aynı gün', async () => {
+  const { businessDay } = await import('../netlify/lib/time.mjs');
+  assert.equal(businessDay(new Date('2026-12-04T21:30:00Z')), '2026-12-04'); // 5 Ara 00:30
+  assert.equal(businessDay(new Date('2026-12-05T01:59:00Z')), '2026-12-04'); // 5 Ara 04:59
+  assert.equal(businessDay(new Date('2026-12-05T02:00:00Z')), '2026-12-05'); // 5 Ara 05:00
+});

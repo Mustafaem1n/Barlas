@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  kurus, tableIds, tableLabel, lineKey, addItem, changeQty, removeLine, mergeLines,
+  moveTable, tableTotal, restoreLines, normalizeSettings,
+} from '../public/shared/tabs-logic.mjs';
+
+const cay = { id: 'cay', name: 'Çay', price: 30 };
+const kahve = { id: 'kahve', name: 'Türk Kahvesi', price: 90 };
+const T0 = '2026-12-04T18:00:00.000Z';
+const T1 = '2026-12-04T19:00:00.000Z';
+
+test('tableIds ve tableLabel', () => {
+  assert.deepEqual(tableIds({ salon: 2, garden: 1 }), ['s-1', 's-2', 'b-1']);
+  assert.equal(tableLabel('s-4'), 'Masa 4');
+  assert.equal(tableLabel('b-2'), 'Bahçe 2');
+});
+
+test('addItem: yeni masa açar, aynı ürün aynı fiyat → adet artar, girdi değişmez', () => {
+  const empty = {};
+  const a = addItem(empty, 's-4', cay, 1, T0);
+  assert.deepEqual(empty, {});
+  assert.equal(a['s-4'].openedAt, T0);
+  const b = addItem(a, 's-4', cay, 1, T1);
+  assert.equal(a['s-4'].lines[0].qty, 1);
+  assert.deepEqual(b['s-4'].lines, [{ key: lineKey('cay', 3000), itemId: 'cay', name: 'Çay', price: 30, qty: 2 }]);
+  assert.equal(b['s-4'].openedAt, T0);
+});
+
+test('addItem: fiyat değişince ayrı satır', () => {
+  const a = addItem(addItem({}, 's-1', cay, 1, T0), 's-1', { ...cay, price: 35 }, 1, T1);
+  assert.equal(a['s-1'].lines.length, 2);
+  assert.deepEqual(a['s-1'].lines.map((l) => l.price), [30, 35]);
+});
+
+test('changeQty: 0\'a inince satır, son satırda masa kalkar', () => {
+  let o = addItem(addItem({}, 's-1', cay, 1, T0), 's-1', kahve, 1, T0);
+  const kc = lineKey('cay', 3000);
+  o = changeQty(o, 's-1', kc, 1);
+  assert.equal(o['s-1'].lines[0].qty, 2);
+  o = changeQty(changeQty(o, 's-1', kc, -1), 's-1', kc, -1);
+  assert.deepEqual(o['s-1'].lines.map((l) => l.itemId), ['kahve']);
+  o = removeLine(o, 's-1', lineKey('kahve', 9000));
+  assert.equal(o['s-1'], undefined);
+});
+
+test('moveTable: boşa taşı; doluya birleştir, openedAt erken olan', () => {
+  let o = addItem({}, 's-1', cay, 2, T1);
+  o = moveTable(o, 's-1', 's-5');
+  assert.equal(o['s-1'], undefined);
+  assert.equal(o['s-5'].lines[0].qty, 2);
+  o = addItem(o, 'b-1', cay, 1, T0);
+  o = addItem(o, 'b-1', kahve, 1, T0);
+  o = moveTable(o, 's-5', 'b-1');
+  assert.equal(o['s-5'], undefined);
+  assert.equal(o['b-1'].openedAt, T0);
+  assert.deepEqual(o['b-1'].lines.map((l) => [l.itemId, l.qty]), [['cay', 3], ['kahve', 1]]);
+});
+
+test('moveTable: kaynak boş/aynı masa → hata', () => {
+  assert.throws(() => moveTable({}, 's-1', 's-2'), /Taşınacak masada sipariş yok/);
+  assert.throws(() => moveTable(addItem({}, 's-1', cay, 1, T0), 's-1', 's-1'), /aynı masa/);
+});
+
+test('tableTotal kuruş: 3 × 33.33 = 9999; 0.1 + 0.2 → 30', () => {
+  const a = addItem({}, 's-1', { id: 'x', name: 'X', price: 33.33 }, 3, T0);
+  assert.equal(tableTotal(a['s-1']), 9999);
+  const b = addItem(addItem({}, 's-1', { id: 'a', name: 'A', price: 0.1 }, 1, T0), 's-1', { id: 'b', name: 'B', price: 0.2 }, 1, T0);
+  assert.equal(tableTotal(b['s-1']), 30);
+  assert.equal(kurus(104.5), 10450);
+});
+
+test('mergeLines ve restoreLines doluya birleştirir', () => {
+  const l1 = addItem({}, 's-1', cay, 1, T0)['s-1'].lines;
+  const l2 = addItem(addItem({}, 's-1', kahve, 1, T0), 's-1', cay, 2, T0)['s-1'].lines;
+  assert.deepEqual(mergeLines(l1, l2).map((l) => [l.itemId, l.qty]), [['cay', 3], ['kahve', 1]]);
+  let o = addItem({}, 's-2', kahve, 1, T1);
+  o = restoreLines(o, 's-2', l1, T0);
+  assert.equal(o['s-2'].openedAt, T0);
+  assert.deepEqual(o['s-2'].lines.map((l) => [l.itemId, l.qty]), [['kahve', 1], ['cay', 1]]);
+  o = restoreLines(o, 's-3', l1, T0);
+  assert.equal(o['s-3'].lines[0].qty, 1);
+});
+
+test('normalizeSettings sınırlar', () => {
+  assert.deepEqual(normalizeSettings({}), { salon: 20, garden: 0 });
+  assert.deepEqual(normalizeSettings({ salon: -1, garden: 500 }), { salon: 0, garden: 200 });
+  assert.deepEqual(normalizeSettings({ salon: '7', garden: '2.6' }), { salon: 7, garden: 2 });
+  assert.deepEqual(normalizeSettings(null), { salon: 20, garden: 0 });
+});

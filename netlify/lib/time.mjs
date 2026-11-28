@@ -42,3 +42,8 @@ export function eventEndsAt({ date, time, endTime }) {
   }
   return istanbulToDate(addDays(date, 1), '05:00');
 }
+
+// İş günü sabah 05:00'te döner: gece 00:00–04:59 arası önceki güne sayılır.
+export function businessDay(now = new Date()) {
+  return istanbulToday(new Date(now.getTime() - 5 * 60 * 60 * 1000));
+}
