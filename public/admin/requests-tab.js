@@ -1,5 +1,5 @@
 // Talepler sekmesi: sitedeki "Organizasyon için teklif al" formundan gelenler.
-import { api, el, setStatus, setTabBadge } from './core.js';
+import { api, el, setStatus, setTabBadge, session } from './core.js';
 import { fmtDay } from './dates.js';
 
 const REFRESH_MS = 2 * 60 * 1000;
@@ -137,6 +137,8 @@ export const requestsTab = {
 export function startRequestPolling() {
   load();
   setInterval(() => {
+    // Çıkış yapıldıysa ya da oturum düştüyse sorma: giriş ekranında yazarken odak kaymasın.
+    if (!session.token || document.getElementById('editorView').hidden) return;
     if (document.visibilityState === 'visible') load();
   }, REFRESH_MS);
 }

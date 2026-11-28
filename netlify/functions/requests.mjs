@@ -45,8 +45,9 @@ export default async (req, context) => {
     } catch {
       return json(400, { error: 'Geçersiz veri' });
     }
-    // Botlar görünmez "website" alanını doldurur: başarılı gibi yanıt ver ama kaydetme.
-    if (body && typeof body.website === 'string' && body.website.trim()) return json(200, { ok: true });
+    // Botlar görünmez tuzak alanını doldurur: başarılı gibi yanıt ver ama kaydetme.
+    // Alan adı bilerek anlamsız: tarayıcıların otomatik doldurması gerçek talebi düşürmesin.
+    if (body && typeof body.hp_t7q === 'string' && body.hp_t7q.trim()) return json(200, { ok: true });
 
     const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'yok';
     if (await rateLimited(st, ip)) {

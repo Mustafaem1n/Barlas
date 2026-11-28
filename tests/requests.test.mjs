@@ -10,7 +10,7 @@ test.afterEach(() => mock.timers.reset());
 
 const valid = (over = {}) => ({
   type: 'Düğün', typeOther: '', date: '2026-12-20', duration: '4 saat',
-  name: 'Ayşe', phone: '0532 123 45 67', note: '', consent: true, website: '', ...over,
+  name: 'Ayşe', phone: '0532 123 45 67', note: '', consent: true, hp_t7q: '', ...over,
 });
 let ipSeq = 0;
 const post = (body, ip = `10.0.0.${++ipSeq}`) => handler(new Request('http://x/api/requests', {
@@ -83,10 +83,18 @@ test('POST dünkü tarih → 400 (İstanbul günü)', async () => {
   assert.equal((await post(valid({ date: '2026-12-02' }))).status, 201);
 });
 
+test('POST eski "website" alanı dolu olsa da (tarayıcı otomatik doldurması) talep kaydedilir', async () => {
+  at('2026-12-01T09:00:00Z');
+  const { fake } = setup();
+  const res = await post(valid({ website: 'https://ornek.com' }));
+  assert.equal(res.status, 201);
+  assert.equal(fake._keys().filter((k) => k.startsWith('requests/')).length, 1);
+});
+
 test('POST honeypot dolu → 200 ama kayıt yok', async () => {
   at('2026-12-01T09:00:00Z');
   const { fake } = setup();
-  const res = await post(valid({ website: 'http://spam' }));
+  const res = await post(valid({ hp_t7q: 'spam' }));
   assert.equal(res.status, 200);
   assert.equal(fake._keys().filter((k) => k.startsWith('requests/')).length, 0);
 });

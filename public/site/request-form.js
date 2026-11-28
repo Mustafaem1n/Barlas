@@ -79,7 +79,7 @@ function buildDialog() {
   const note = input({ tag: 'textarea', name: 'note', rows: '3', maxlength: '500', placeholder: 'Kişi sayısı, özel istekler… (isteğe bağlı)' });
 
   // Botlar için görünmez alan
-  const trap = input({ type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
+  const trap = input({ type: 'text', name: 'hp_t7q', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });
   const trapWrap = el('div', 'rf-trap');
   trapWrap.append(trap);
 
@@ -169,7 +169,7 @@ function buildDialog() {
           phone: phone.value,
           note: note.value,
           consent: consent.checked,
-          website: trap.value,
+          hp_t7q: trap.value,
         }),
       });
       const data = await res.json().catch(() => ({}));

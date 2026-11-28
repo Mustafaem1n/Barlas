@@ -20,7 +20,11 @@ function heading(text) {
 
 function renderCampaigns(items) {
   const section = document.getElementById('campaigns');
-  if (!items.length) return;
+  if (!items.length) {
+    section.hidden = true;
+    section.replaceChildren();
+    return;
+  }
   const track = el('div', 'campaign-track');
   for (const c of items) {
     const card = el('article', 'campaign');
@@ -56,7 +60,11 @@ function eventCard(e) {
 
 function renderEvents(items) {
   const section = document.getElementById('events');
-  if (!items.length) return;
+  if (!items.length) {
+    section.hidden = true;
+    section.replaceChildren();
+    return;
+  }
   const list = el('div', 'event-list');
   items.forEach((e, i) => {
     const card = eventCard(e);
@@ -78,5 +86,23 @@ function renderEvents(items) {
 }
 
 const [campaigns, events] = await Promise.all([fetchItems('/api/campaigns'), fetchItems('/api/events')]);
-renderCampaigns(campaigns);
-renderEvents(events);
+
+// Sunucu süresi geçenleri zaten göndermez; sayfa uzun süre açık kalırsa da süresi dolan
+// kampanya/etkinlik yenilemeden kalksın diye burada da süzülür.
+const active = (list) => list.filter((it) => Date.parse(it.endsAt) > Date.now());
+const key = (list) => list.map((it) => it.id).join(',');
+let shownC = null;
+let shownE = null;
+
+function refresh() {
+  const c = active(campaigns);
+  const e = active(events);
+  if (key(c) !== shownC) { renderCampaigns(c); shownC = key(c); }
+  if (key(e) !== shownE) { renderEvents(e); shownE = key(e); }
+}
+
+refresh();
+setInterval(refresh, 30 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refresh();
+});
