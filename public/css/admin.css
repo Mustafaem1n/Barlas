@@ -579,7 +579,7 @@ body.admin {
 
 .fp-item {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -595,12 +595,12 @@ body.admin {
   overflow: hidden;
   user-select: none;
 }
-.fp-item span { padding: 0 4px; }
+.fp-item span { padding: 0 4px; transform: rotate(var(--lrot, 0deg)); }
 .fp-stage.editing .fp-item { cursor: grab; }
 
 .fp-table {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   width: clamp(44px, 8.5%, 76px);
   aspect-ratio: 1 / 1;
   display: flex;
@@ -647,3 +647,6 @@ body.admin {
 .fp-table.overlap { outline: 2px solid var(--danger); outline-offset: 1px; }
 .fp-table.busy { z-index: 2; } /* açık masa hiçbir zaman altta kalmasın */
 .fp-error { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--danger); font-weight: 600; margin: 8px 0; }
+
+.fp-in { display: flex; flex-direction: column; align-items: center; gap: 1px; transform: rotate(calc(-1 * var(--rot, 0deg))); }
+.fp-angle { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }

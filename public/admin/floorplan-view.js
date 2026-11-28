@@ -13,9 +13,17 @@ function place(node, x, y) {
   node.style.top = pct(y);
 }
 
+function turn(node, rot) {
+  node.style.setProperty('--rot', `${rot || 0}deg`);
+}
+
 function itemNode(it, selected) {
-  const n = el('div', { class: `fp-item fp-k-${it.kind}${selected ? ' selected' : ''}` }, [el('span', { text: it.label })]);
+  const label = el('span', { text: it.label });
+  // Yazı ters dönmesin: 90°–270° arasında etiket 180° çevrilir.
+  label.style.setProperty('--lrot', it.rot > 90 && it.rot <= 270 ? '180deg' : '0deg');
+  const n = el('div', { class: `fp-item fp-k-${it.kind}${selected ? ' selected' : ''}` }, [label]);
   place(n, it.x, it.y);
+  turn(n, it.rot);
   n.style.width = pct(it.w);
   n.style.height = pct(it.h);
   return n;
@@ -27,11 +35,15 @@ function tableNode(id, t, open, { tag = 'button', selected = false } = {}) {
     class: `fp-table${t.shape === 'round' ? ' round' : ''}${bill ? ' busy' : ''}${selected ? ' selected' : ''}`,
     'aria-label': bill ? `${tableLabel(id)}, açık, ${fmtKurus(tableTotal(bill))}` : `${tableLabel(id)}, boş`,
   }, [
-    el('span', { class: 'fp-no', text: id.split('-')[1] }),
-    bill ? el('span', { class: 'fp-sum', text: fmtKurus(tableTotal(bill)) }) : null,
+    // İçerik ters yöne çevrilir: masa dönse de numara düz okunur.
+    el('span', { class: 'fp-in' }, [
+      el('span', { class: 'fp-no', text: id.split('-')[1] }),
+      bill ? el('span', { class: 'fp-sum', text: fmtKurus(tableTotal(bill)) }) : null,
+    ]),
   ]);
   if (tag === 'button') n.type = 'button';
   place(n, t.x, t.y);
+  turn(n, t.rot);
   return n;
 }
 
@@ -169,6 +181,7 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
       x: Math.round(clamp((e.clientX - rect.left) / rect.width, 0.03, 0.97) * 10000) / 10000,
       y: Math.round(clamp((e.clientY - rect.top) / rect.height, 0.03, 0.97) * 10000) / 10000,
       shape: 'square',
+      rot: 0,
     };
     selected = { type: 'table', id: placing };
     placing = null;
@@ -184,7 +197,7 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
         if (!label) return;
       }
       const id = `o-${Math.random().toString(16).slice(2, 10)}`;
-      draft.items.push({ id, kind, label, x: 0.5, y: 0.5, ...ITEM_DEFAULTS[kind] });
+      draft.items.push({ id, kind, label, x: 0.5, y: 0.5, rot: 0, ...ITEM_DEFAULTS[kind] });
       selected = { type: 'item', id };
       onChange();
       draw();
@@ -202,6 +215,12 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
         : 'Masaları ve yerleri sürükleyerek taşıyın. Ayarlamak için birine dokunun.' }));
       return;
     }
+    // Döndürme: her basışta 15°.
+    const rotate = (obj) => [
+      el('button', { type: 'button', class: 'btn', text: '⟲', title: 'Sola döndür (15°)', 'aria-label': 'Sola döndür', onclick: () => { obj.rot = ((obj.rot || 0) + 345) % 360; onChange(); draw(); } }),
+      el('span', { class: 'fp-angle', text: `${obj.rot || 0}°` }),
+      el('button', { type: 'button', class: 'btn', text: '⟳', title: 'Sağa döndür (15°)', 'aria-label': 'Sağa döndür', onclick: () => { obj.rot = ((obj.rot || 0) + 15) % 360; onChange(); draw(); } }),
+    ];
     if (selected.type === 'table') {
       const t = draft.tables[selected.id];
       const shape = (s) => () => { t.shape = s; onChange(); draw(); };
@@ -209,6 +228,7 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
         el('strong', { text: tableLabel(selected.id) }),
         el('button', { type: 'button', class: `btn${t.shape !== 'round' ? ' primary' : ''}`, text: 'Kare', onclick: shape('square') }),
         el('button', { type: 'button', class: `btn${t.shape === 'round' ? ' primary' : ''}`, text: 'Yuvarlak', onclick: shape('round') }),
+        ...rotate(t),
         el('button', { type: 'button', class: 'btn ghost', text: 'Tamam', onclick: () => select(null) }),
       );
       return;
@@ -225,6 +245,7 @@ export function renderPlanEditor(container, { draft, settings, open, onChange, o
       el('strong', { text: it.label }),
       el('button', { type: 'button', class: 'btn', text: 'Büyüt', onclick: resize(1.2) }),
       el('button', { type: 'button', class: 'btn', text: 'Küçült', onclick: resize(1 / 1.2) }),
+      ...rotate(it),
       el('button', {
         type: 'button',
         class: 'btn ghost danger',

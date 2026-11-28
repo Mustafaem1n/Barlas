@@ -20,7 +20,7 @@ test('normalizePlan kırpar ve sınırlar', () => {
       ...items,
     ],
   });
-  assert.deepEqual(p.tables['s-1'], { x: 0.97, y: 0.03, shape: 'round' });
+  assert.deepEqual(p.tables['s-1'], { x: 0.97, y: 0.03, shape: 'round', rot: 0 });
   assert.equal(p.tables['s-2'].shape, 'square');
   assert.equal(p.tables['s-abc'], undefined);
   assert.equal(p.tables['b-1'], undefined);
@@ -73,4 +73,19 @@ test('overlaps: telefonda üst üste binecek masaları bulur', async () => {
 test('autoLayout 35 masaya kadar telefonda üst üste bindirmez', async () => {
   const { overlaps } = await import('../public/shared/floorplan.mjs');
   for (const n of [1, 12, 20, 28, 35]) assert.equal(overlaps({ tables: autoLayout(n) }).size, 0, `n=${n}`);
+});
+
+test('normalizePlan döndürme açısını saklar ve 0–359 aralığına getirir', () => {
+  const p = normalizePlan({
+    tables: { 's-1': { x: 0.5, y: 0.5, rot: 45 }, 's-2': { x: 0.2, y: 0.2, rot: -15 }, 's-3': { x: 0.8, y: 0.8 } },
+    items: [
+      { kind: 'stage', x: 0.5, y: 0.2, rot: 375 },
+      { kind: 'bar', x: 0.5, y: 0.8, rot: 'yamuk' },
+      { kind: 'door', x: 0.1, y: 0.9, rot: 90.4 },
+    ],
+  });
+  assert.equal(p.tables['s-1'].rot, 45);
+  assert.equal(p.tables['s-2'].rot, 345);
+  assert.equal(p.tables['s-3'].rot, 0);
+  assert.deepEqual(p.items.map((i) => i.rot), [15, 0, 90]);
 });

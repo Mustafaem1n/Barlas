@@ -33,7 +33,7 @@ test('PUT kırpar ve kaydeder, GET aynısını döner', async () => {
   assert.equal(res.status, 200);
   const saved = await (await call(auth, 'GET')).json();
   assert.equal(saved.saved, true);
-  assert.deepEqual(saved.plan.tables['s-1'], { x: 0.2, y: 0.97, shape: 'round' });
+  assert.deepEqual(saved.plan.tables['s-1'], { x: 0.2, y: 0.97, shape: 'round', rot: 0 });
   assert.equal(saved.plan.items[0].label, 'Sahne');
 });
 

@@ -18,6 +18,8 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round = (v) => Math.round(v * 10000) / 10000;
 const pos = (v) => round(clamp(v, 0.03, 0.97));
 const size = (v) => round(clamp(v, 0.04, 0.8));
+// Açı derece cinsinden, tam sayı, 0–359.
+const angle = (v) => (typeof v === 'number' && Number.isFinite(v) ? ((Math.round(v) % 360) + 360) % 360 : 0);
 const newId = () => `o-${Math.random().toString(16).slice(2, 10)}`;
 
 export function normalizePlan(input) {
@@ -28,7 +30,7 @@ export function normalizePlan(input) {
     const x = num(t.x);
     const y = num(t.y);
     if (x === null || y === null) continue;
-    tables[id] = { x: pos(x), y: pos(y), shape: t.shape === 'round' ? 'round' : 'square' };
+    tables[id] = { x: pos(x), y: pos(y), shape: t.shape === 'round' ? 'round' : 'square', rot: angle(t.rot) };
   }
 
   const items = [];
@@ -54,6 +56,7 @@ export function normalizePlan(input) {
       y: pos(y),
       w: size(num(it.w) ?? def.w),
       h: size(num(it.h) ?? def.h),
+      rot: angle(it.rot),
     });
   }
   return { tables, items };
@@ -89,7 +92,7 @@ export function autoLayout(count) {
   for (let i = 0; i < count; i++) {
     const c = i % cols;
     const r = Math.floor(i / cols);
-    tables[`s-${i + 1}`] = { x: round((c + 0.5) / cols), y: round((r + 0.5) / rows), shape: 'square' };
+    tables[`s-${i + 1}`] = { x: round((c + 0.5) / cols), y: round((r + 0.5) / rows), shape: 'square', rot: 0 };
   }
   return tables;
 }
