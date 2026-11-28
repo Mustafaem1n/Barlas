@@ -17,6 +17,22 @@
     return e;
   }
 
+  // Kategori adından simge: panelden eklenen yeni kategoriler de uygun simge alır.
+  const FOLD = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
+  const fold = (s) => lower(s).replace(/[çğıöşü]/g, (c) => FOLD[c]);
+  const ICONS = [
+    [/sicak|kahve|cay/, '☕'],
+    [/soguk|buzlu|serinlet|limonata|frozen/, '🧊'],
+    [/tatli|pasta|dondurma|kek/, '🍰'],
+    [/kahvalti/, '🍳'],
+    [/atistirma|tost|sandvic|aperatif/, '🥪'],
+    [/yemek|ana|izgara|burger|pizza|makarna/, '🍽️'],
+    [/salata/, '🥗'],
+    [/mesrubat|icecek|meyve|su/, '🥤'],
+    [/nargile/, '💨'],
+  ];
+  const iconFor = (name) => (ICONS.find(([re]) => re.test(fold(name))) || [null, '🍽️'])[1];
+
   const toolbar = $('#toolbar');
   const nav = $('#catNav');
   const main = $('#menu');
@@ -68,7 +84,8 @@
       if (!cat.items || !cat.items.length) return;
       const sectionId = `k-${cat.id}`;
 
-      const chip = el('a', 'chip', cat.name);
+      const chip = el('a', 'chip');
+      chip.append(el('span', 'chip-ic', iconFor(cat.name)), el('span', 'chip-label', cat.name));
       chip.href = `#${sectionId}`;
       chip.addEventListener('click', (e) => {
         e.preventDefault();
@@ -79,11 +96,13 @@
       const section = el('section', 'category');
       section.id = sectionId;
       const title = el('h2', 'category-title', cat.name);
+      title.append(el('small', 'category-count', `${cat.items.length} ürün`));
       section.append(title);
 
       const list = el('ul', 'items');
       cat.items.forEach((item) => {
         const li = el('li', item.available === false ? 'item sold-out' : 'item');
+        if (item.popular) li.classList.add('is-fav');
         li.dataset.search = lower(`${item.name} ${item.description || ''} ${cat.name}`);
 
         // Fotoğraf yalnızca varsa eklenir; yüklenemezse satır fotoğrafsız hâline döner.
@@ -104,18 +123,15 @@
           li.append(img);
         }
 
+        // Kart: ad, açıklama, altta bronz fiyat etiketi; favori köşede çapraz şerit.
         const body = el('div', 'item-body');
-        const top = el('div', 'item-top');
-        const name = el('h3', 'item-name', item.name);
-        if (item.popular) name.append(el('span', 'badge', 'Favori'));
-        const price = item.available === false
+        body.append(el('h3', 'item-name', item.name));
+        body.append(el('p', 'item-desc', item.description || ''));
+        body.append(item.available === false
           ? el('span', 'item-price muted', 'Tükendi')
-          : el('span', 'item-price', money.format(item.price));
-        top.append(name, el('span', 'leader'), price);
-        body.append(top);
-
-        if (item.description) body.append(el('p', 'item-desc', item.description));
+          : el('span', 'item-price', money.format(item.price)));
         li.append(body);
+        if (item.popular) li.append(el('span', 'fav-ribbon', 'Favori'));
         list.append(li);
       });
 
