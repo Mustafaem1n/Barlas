@@ -17,12 +17,6 @@ export const menuTab = {
     root = container;
     bulkCategory = el('select', { 'aria-label': 'Kategori' });
     const bulkPercent = el('input', { type: 'number', step: 'any', placeholder: '% oran', 'aria-label': 'Yüzde' });
-    const bulkRound = el('select', { 'aria-label': 'Yuvarlama' }, [
-      el('option', { value: '0', text: 'Yuvarlama yok' }),
-      el('option', { value: '1', text: "1 ₺'ye yuvarla" }),
-      el('option', { value: '5', text: "5 ₺'ye yuvarla", selected: true }),
-      el('option', { value: '10', text: "10 ₺'ye yuvarla" }),
-    ]);
 
     categoriesEl = el('div', { class: 'categories' });
 
@@ -32,8 +26,7 @@ export const menuTab = {
         el('div', { class: 'bulk' }, [
           bulkPercent,
           bulkCategory,
-          bulkRound,
-          el('button', { type: 'button', class: 'btn', text: 'Uygula', onclick: () => applyBulk(bulkPercent, bulkRound) }),
+          el('button', { type: 'button', class: 'btn', text: 'Uygula', onclick: () => applyBulk(bulkPercent) }),
         ]),
         el('p', { class: 'hint', text: '%10 zam için 10, %5 indirim için -5 yazın. "Kaydet ve Yayınla"ya basana kadar menüde görünmez.' }),
       ]),
@@ -220,14 +213,13 @@ function validate() {
 let showTabOfInvalid = () => {};
 export function onInvalid(fn) { showTabOfInvalid = fn; }
 
-function applyBulk(bulkPercent, bulkRound) {
+function applyBulk(bulkPercent) {
   const pct = Number(bulkPercent.value);
   if (!pct || !Number.isFinite(pct)) {
     setStatus('Toplu güncelleme için bir yüzde girin', 'error');
     return;
   }
   const catIndex = bulkCategory.value;
-  const step = Number(bulkRound.value);
   const targets = catIndex === '' ? m().categories : [m().categories[Number(catIndex)]];
   const count = targets.reduce((n, c) => n + c.items.length, 0);
   const verb = pct > 0 ? 'artırılacak' : 'azaltılacak';
@@ -235,9 +227,9 @@ function applyBulk(bulkPercent, bulkRound) {
 
   targets.forEach((cat) => cat.items.forEach((item) => {
     if (item.price === '' || !Number.isFinite(Number(item.price))) return;
-    let p = Number(item.price) * (1 + pct / 100);
-    p = step > 0 ? Math.round(p / step) * step : Math.round(p * 100) / 100;
-    item.price = Math.max(0, p);
+    // Yuvarlama yok; yalnızca kuruş hassasiyeti (ör. 104,50 ₺) korunur.
+    const p = Number(item.price) * (1 + pct / 100);
+    item.price = Math.max(0, Math.round(p * 100) / 100);
   }));
   bulkPercent.value = '';
   render();

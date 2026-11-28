@@ -142,7 +142,7 @@ body.admin {
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 13px; color: var(--muted); }
 
-.bulk { display: grid; grid-template-columns: 110px 1fr 1fr auto; gap: 10px; }
+.bulk { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; }
 
 .cat-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .form .cat-head .cat-name {
@@ -222,6 +222,7 @@ body.admin {
   .row-actions { grid-column: 1 / -1; }
   .switch .lbl { display: inline; }
   .bulk { grid-template-columns: 1fr 1fr; }
+  .bulk .btn { grid-column: 1 / -1; }
 }
 
 /* ---------- Ürün fotoğrafı hücresi ---------- */
