@@ -1,10 +1,9 @@
-// Barlas menü verisi.
-// Bu dosyayı elle düzenleyebilir ya da admin.html'den indirdiğiniz yeni menu.js ile değiştirebilirsiniz.
+// Barlas başlangıç menüsü (canlı menü yüklenemezse kullanılır).
 window.MENU = {
   "cafe": {
     "name": "Barlas",
     "slogan": "Kahve, tatlı ve iyi sohbet.",
-    "address": "Adresinizi yönetim panelinden girin",
+    "address": "",
     "phone": "",
     "instagram": "barlascafe",
     "hours": "Her gün 08:00 – 00:00"

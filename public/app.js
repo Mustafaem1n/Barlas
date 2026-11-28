@@ -43,12 +43,11 @@
     const cafe = menu.cafe || {};
 
     if (cafe.name) {
-      const logo = $('#cafeName');
-      logo.textContent = cafe.name;
-      logo.append(el('span', 'dot', '.'));
+      $('#cafeName').textContent = cafe.name;
       document.title = `${cafe.name} — Menü`;
     }
     $('#cafeSlogan').textContent = cafe.slogan || '';
+    $('#cafeHours').textContent = cafe.hours || '';
 
     nav.replaceChildren();
     main.replaceChildren();
@@ -67,15 +66,32 @@
 
       const section = el('section', 'category');
       section.id = sectionId;
-      const title = el('h2', 'category-title');
-      title.append(el('span', null, cat.name));
+      const title = el('h2', 'category-title', cat.name);
       section.append(title);
 
       const list = el('ul', 'items');
       cat.items.forEach((item) => {
         const li = el('li', item.available === false ? 'item sold-out' : 'item');
-        li.dataset.search = lower(`${item.name} ${item.description} ${cat.name}`);
+        li.dataset.search = lower(`${item.name} ${item.description || ''} ${cat.name}`);
 
+        // Fotoğraf yalnızca varsa eklenir; yüklenemezse satır fotoğrafsız hâline döner.
+        if (item.image) {
+          const img = el('img', 'item-photo');
+          img.src = `/img/${encodeURIComponent(item.image)}`;
+          img.alt = item.name;
+          img.width = 104;
+          img.height = 104;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.addEventListener('error', () => {
+            img.remove();
+            li.classList.remove('has-photo');
+          });
+          li.classList.add('has-photo');
+          li.append(img);
+        }
+
+        const body = el('div', 'item-body');
         const top = el('div', 'item-top');
         const name = el('h3', 'item-name', item.name);
         if (item.popular) name.append(el('span', 'badge', 'Favori'));
@@ -83,9 +99,10 @@
           ? el('span', 'item-price muted', 'Tükendi')
           : el('span', 'item-price', money.format(item.price));
         top.append(name, el('span', 'leader'), price);
-        li.append(top);
+        body.append(top);
 
-        if (item.description) li.append(el('p', 'item-desc', item.description));
+        if (item.description) body.append(el('p', 'item-desc', item.description));
+        li.append(body);
         list.append(li);
       });
 
