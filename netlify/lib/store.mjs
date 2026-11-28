@@ -1,10 +1,22 @@
 import { getStore } from '@netlify/blobs';
+import { createRedisStore } from './redis-store.mjs';
 
 let override = null;
+let redis = null;
 
-// Tüm veriler tek bir Netlify Blobs deposunda ("barlas") tutulur.
+// Veri deposu seçimi:
+// - Vercel: Storage → Upstash Redis eklenince gelen ortam değişkenleri varsa Redis kullanılır.
+// - Netlify: aksi hâlde Netlify Blobs ("barlas" deposu).
 export function store() {
-  return override || getStore({ name: 'barlas', consistency: 'strong' });
+  if (override) return override;
+  const env = process.env;
+  const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
+  const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    if (!redis || redis.url !== url) redis = { url, st: createRedisStore({ url, token, fetch: (...a) => globalThis.fetch(...a) }) };
+    return redis.st;
+  }
+  return getStore({ name: 'barlas', consistency: 'strong' });
 }
 
 // Yalnızca testler için: bellek içi sahte depo enjekte eder (null → gerçeğe döner).

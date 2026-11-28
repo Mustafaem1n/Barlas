@@ -1,7 +1,7 @@
 # Barlas — Dijital Menü
 
 Barlas logosu renklerinde (antrasit, bronz, krem) kafe menüsü + kullanıcı adı/şifreli yönetim paneli.
-Netlify üzerinde ücretsiz çalışır: sunucu ve veritabanı gerekmez.
+Vercel (veya Netlify) üzerinde ücretsiz çalışır.
 
 ## Dosyalar
 
@@ -11,11 +11,13 @@ public/                  → Yayındaki site
   site/                  → Kampanya, etkinlik ve teklif formu kodları
   shared/                → Hem sitenin/panelin hem sunucunun kullandığı ortak kurallar (adisyon, arama)
   admin.html             → Yönetim paneli (/admin)
-  admin/                 → Panelin kodları (her sekme ayrı dosya)
+  panel/                 → Panelin kodları (her sekme ayrı dosya)
   css/                   → Tasarım (renkler css/tokens.css en üstünde)
   brand/                 → Logo dosyaları
   menu.js                → Başlangıç menüsü (panelden ilk kayıttan sonra kullanılmaz)
-netlify/functions/       → Backend: giriş, menü, fotoğraf, kampanya, etkinlik, talepler, adisyon
+netlify/functions/       → Backend: giriş, menü, fotoğraf, kampanya, etkinlik, talepler, adisyon, plan
+api/                     → Vercel giriş dosyaları (netlify/functions'taki kodu çalıştırır)
+vercel.json              → Vercel ayarları
 netlify/lib/             → Ortak kodlar (oturum, doğrulama, veri deposu)
 tests/                   → Otomatik testler
 assets/                  → Logonun orijinal dosyası (sitede yayınlanmaz)
@@ -23,7 +25,30 @@ docs/                    → Tasarım ve plan belgeleri
 netlify.toml             → Netlify ayarları
 ```
 
-## Canlıya alma (bir kere)
+## Vercel'de yayınlama (önerilen)
+
+> Not: Bazı internet hatlarındaki "Güvenli İnternet" filtresi `*.netlify.app` adreslerini engelliyor;
+> `*.vercel.app` adresleri açılıyor. Bu yüzden site Vercel'de yayınlanıyor. (Netlify ayarları da duruyor.)
+
+1. https://vercel.com adresine **GitHub ile giriş yap** (Continue with GitHub).
+2. **Add New… → Project** → `Barlas` deposunu **Import** et.
+3. Açılan sayfada hiçbir ayarı değiştirme (Framework Preset: **Other**) → **Deploy**.
+   İlk yayın veri deposu olmadan açılır; panelin çalışması için 4–5. adımları yap.
+4. Projede **Storage** sekmesi → **Create Database** → **Upstash for Redis** (Marketplace) → ücretsiz planı seç →
+   **Create** → projeye bağla (**Connect**). Gerekli ayarlar (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) kendiliğinden eklenir.
+5. **Settings → Environment Variables** → ekle:
+   - `ADMIN_USER` → kullanıcı adın
+   - `ADMIN_PASSWORD` → güçlü bir şifre
+6. **Deployments** → en üstteki yayının **⋯** menüsü → **Redeploy** (ayarların geçerli olması için).
+7. Kullan:
+   - Menü: `https://PROJE-ADIN.vercel.app`
+   - Panel: `https://PROJE-ADIN.vercel.app/admin`
+   - Panelde **Menü** sekmesinde bir kez **Kaydet ve Yayınla**'ya bas (adisyon bunun ardından çalışır).
+
+Proje adını **Settings → General → Project Name** ile `barlas` gibi yaparsan adres `barlas.vercel.app` olur.
+GitHub'a her gönderilen değişiklik Vercel'de kendiliğinden yayına girer.
+
+## Netlify'da yayınlama (alternatif)
 
 ### 1. Kodu GitHub'a yükle
 1. https://github.com adresinde ücretsiz hesap aç.
