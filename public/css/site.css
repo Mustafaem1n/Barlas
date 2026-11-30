@@ -686,7 +686,8 @@ html.rf-open { overflow: hidden; }
 }
 .to-bar-btn { width: 100%; max-width: 720px; margin: 0 auto; display: flex; justify-content: center; min-height: 50px; }
 
-.to-dialog h2 { margin-top: 0; font-family: var(--display); color: var(--accent-soft); }
+.to-dialog[open] { display: grid; gap: 12px; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); }
+.to-dialog h2 { margin: 0; font-family: var(--display); color: var(--accent-soft); }
 .to-cart-lines { list-style: none; margin: 0; padding: 0; }
 .to-cart-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .to-cart-total { font-weight: 700; text-align: right; }
@@ -699,5 +700,6 @@ html.rf-open { overflow: hidden; }
   color: var(--text);
   font: inherit;
 }
-.to-error { color: var(--danger); min-height: 1.2em; }
+.to-cart-total { margin: 0; }
+.to-error { color: var(--danger); min-height: 1.2em; margin: 0; }
 .to-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
