@@ -130,8 +130,9 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
   bu yüzden müşteri oturunca masanın hesabını hemen aç.
 - **Masa QR'ları**: **Ayarlar → Masalar → Sipariş için QR üret** → her masanın QR'ı tek zip olarak iner
   (`Masa 1.png`, `Bahce 1.png` …). Yazdırıp masalara koy. Her QR yalnızca kendi masasına sipariş verir;
-  adres tahmin edilemez. Bir QR'ın kopyalandığından şüphelenirsen masayı seçip **Bu masanın QR'ını yenile**:
-  eski QR çalışmaz olur, yenisini bas.
+  adres tahmin edilemez. Tekrar üretmek masalardaki QR'ları değiştirmez.
+  Yeni masa eklediysen ya da bir QR yıprandıysa masayı seçip **Bu masanın QR'ını indir** (kod değişmez).
+  Bir QR'ın kopyalandığından şüphelenirsen **Bu masanın QR'ını yenile**: eski QR çalışmaz olur, yenisini bas.
 - **Masadan sipariş** açıkken müşteri QR'ı okutur, menüden seçip sipariş gönderir; ayrıca **Garson çağır** ve
   **Hesap istiyorum** düğmeleri var. Kapalıyken QR sayfası "Bu hizmet şu an kullanılamıyor" der.
 - İstekler panelde **Siparişler** sekmesine düşer (10 saniye içinde). Kasadaki bilgisayarda panel açık dursun:

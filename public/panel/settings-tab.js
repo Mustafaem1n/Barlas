@@ -191,10 +191,32 @@ function qrBlock() {
     },
   });
 
-  const picker = el('select', { 'aria-label': 'QR\'ı yenilenecek masa' });
+  const picker = el('select', { 'aria-label': 'Masa seçin' });
   const refreshPicker = (tokens) => {
     picker.replaceChildren(...Object.entries(tokens).map(([id, t]) => el('option', { value: id, text: t.label })));
   };
+  // Tek masanın QR'ı (kodu değiştirmez): yeni eklenen ya da yıpranan QR için, bütün zip'i indirmeden.
+  const one = el('button', {
+    type: 'button',
+    class: 'btn',
+    text: 'Bu masanın QR\'ını indir',
+    onclick: async () => {
+      if (!picker.value) return show('Masa bulunamadı, sayfayı yenileyin', 'error');
+      one.disabled = true;
+      try {
+        const { tokens } = await api('POST', '/api/orders', { action: 'tokens' });
+        const t = tokens[picker.value];
+        if (!t) throw new Error('Bu masa artık yok, sayfayı yenileyin');
+        downloadBytes(await qrPng(tableUrl(t.token), t.label), fileName(t.label), 'image/png');
+        show(`${t.label} QR'ı indirildi ✓`, 'ok');
+      } catch (err) {
+        fail(err);
+      } finally {
+        one.disabled = false;
+      }
+    },
+  });
+
   const renew = el('button', {
     type: 'button',
     class: 'btn ghost',
@@ -223,8 +245,9 @@ function qrBlock() {
 
   return el('div', { class: 'qr-block' }, [
     el('h3', { text: 'Masa QR kodları' }),
-    el('p', { class: 'hint', text: 'Her masa için ayrı QR üretilir ve zip dosyası olarak iner. Yazdırıp masalara koyun. QR\'lar yalnızca "Masadan sipariş" açıkken çalışır.' }),
+    el('p', { class: 'hint', text: 'Her masa için ayrı QR üretilir ve zip dosyası olarak iner. Yazdırıp masalara koyun. QR\'lar yalnızca "Masadan sipariş" açıkken çalışır. Tekrar üretmek masalardaki QR\'ları değiştirmez.' }),
     el('div', { class: 'tables-actions' }, [all, msg]),
-    el('div', { class: 'tables-actions' }, [picker, renew]),
+    el('div', { class: 'tables-actions' }, [picker, one, renew]),
+    el('p', { class: 'hint', text: '"İndir" masanın mevcut QR\'ını verir (yeni eklenen masa için). "Yenile" yalnızca QR kopyalandıysa: eski QR çalışmaz olur.' }),
   ]);
 }
