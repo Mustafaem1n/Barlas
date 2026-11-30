@@ -32,6 +32,11 @@ export function createFakeStore() {
     async setJSON(key, obj, opts = {}) {
       data.set(key, { value: JSON.stringify(obj), metadata: opts.metadata || {} });
     },
+    async setIfAbsent(key, obj) {
+      if (data.has(key)) return false;
+      data.set(key, { value: JSON.stringify(obj), metadata: {} });
+      return true;
+    },
     async delete(key) {
       data.delete(key);
     },

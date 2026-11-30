@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeFeatures, newToken, TOKEN_RE, freeCount, buildOrder, findTableByToken, createRequest, loadIndex,
+  normalizeFeatures, newToken, TOKEN_RE, freeCount, buildOrder, findTableByToken, createRequest, listIds,
 } from '../netlify/lib/orders.mjs';
 import { store } from '../netlify/lib/store.mjs';
 import { setup } from './helpers/env.mjs';
@@ -60,7 +60,7 @@ test('findTableByToken: masa sayısı azalınca eski kod geçersiz', () => {
   assert.equal(findTableByToken(null, { salon: 5, garden: 0 }, t), null);
 });
 
-test('createRequest: kayıt + index + rev', async () => {
+test('createRequest: kayıt + liste + rev', async () => {
   setup();
   const st = store();
   const r = await createRequest(st, { table: 's-4', kind: 'order', lines: [{ itemId: 'cay', name: 'Çay', price: 15, qty: 2 }], note: '', total: 3000 });
@@ -68,9 +68,12 @@ test('createRequest: kayıt + index + rev', async () => {
   assert.equal(r.label, 'Masa 4');
   assert.equal(r.status, 'new');
   assert.deepEqual(await st.get(`orders/${r.id}`, { type: 'json' }), r);
-  assert.deepEqual(await loadIndex(st), [r.id]);
-  assert.equal(await st.get('orders/rev', { type: 'json' }), 1);
+  assert.deepEqual(await listIds(st), [r.id]);
+  const rev1 = await st.get('orders/rev', { type: 'json' });
+  assert.equal(typeof rev1, 'string');
   await createRequest(st, { table: 'b-1', kind: 'waiter', lines: [], note: '', total: 0 });
-  assert.equal(await st.get('orders/rev', { type: 'json' }), 2);
-  assert.equal((await loadIndex(st)).length, 2);
+  assert.notEqual(await st.get('orders/rev', { type: 'json' }), rev1);
+  await st.setJSON('orders/rev', 'x');
+  await st.setJSON(`orderclaim/${r.id}`, 'approve');
+  assert.equal((await listIds(st)).length, 2); // rev ve sahiplenme anahtarları sayılmaz
 });

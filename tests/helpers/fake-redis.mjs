@@ -7,7 +7,10 @@ export function createFakeRedisFetch() {
     switch (String(cmd).toUpperCase()) {
       case 'GET': return db.has(args[0]) ? db.get(args[0]) : null;
       case 'MGET': return args.map((k) => (db.has(k) ? db.get(k) : null));
-      case 'SET': db.set(args[0], String(args[1])); return 'OK';
+      case 'SET':
+        if (args[2] === 'NX' && db.has(args[0])) return null;
+        db.set(args[0], String(args[1]));
+        return 'OK';
       case 'DEL': return args.reduce((n, k) => n + (db.delete(k) ? 1 : 0), 0);
       case 'SCAN': {
         const i = args.findIndex((a) => String(a).toUpperCase() === 'MATCH');

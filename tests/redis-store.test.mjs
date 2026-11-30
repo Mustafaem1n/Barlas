@@ -51,3 +51,11 @@ test('redis: sunucu hatası anlaşılır hata fırlatır', async () => {
   const st = createRedisStore({ url: 'https://r.example', token: 'yanlis', fetch: async () => new Response(JSON.stringify({ error: 'WRONGPASS' }), { status: 401 }) });
   await assert.rejects(() => st.get('menu', { type: 'json' }), /Veri deposu hatası/);
 });
+
+test('redis: setIfAbsent yalnızca ilk yazışta başarılı (SET NX)', async () => {
+  const { st, fake } = make();
+  assert.equal(await st.setIfAbsent('orderclaim/x', 'approve'), true);
+  assert.equal(await st.setIfAbsent('orderclaim/x', 'reject'), false);
+  assert.equal(await st.get('orderclaim/x', { type: 'json' }), 'approve');
+  assert.ok(fake.calls.some((c) => c[0] === 'SET' && c[3] === 'NX'));
+});

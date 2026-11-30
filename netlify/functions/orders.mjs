@@ -1,9 +1,8 @@
 import { store } from '../lib/store.mjs';
 import { json, isAuthed } from '../lib/auth.mjs';
 import { addItem, normalizeSettings, tableIds, tableLabel } from '../../public/shared/tabs-logic.mjs';
-import { normalizeFeatures, newToken, loadIndex, saveIndex, bumpRev } from '../lib/orders.mjs';
+import { normalizeFeatures, newToken, listIds, bumpRev, setIfAbsent, ID_RE } from '../lib/orders.mjs';
 
-const ID_RE = /^\d{14}-[a-f0-9]{6}$/;
 const KEEP_MS = 24 * 60 * 60 * 1000;
 
 class HttpError extends Error {
@@ -13,12 +12,12 @@ class HttpError extends Error {
   }
 }
 
-const getRev = async (st) => (await st.get('orders/rev', { type: 'json' })) || 0;
+const getRev = async (st) => String((await st.get('orders/rev', { type: 'json' })) ?? '0');
 const getSettings = async (st) => normalizeSettings(await st.get('tabs/settings', { type: 'json' }));
 
 // Bekleyenler + son 24 saat; daha eski ve işlenmiş istekler silinir.
 async function listItems(st) {
-  const ids = await loadIndex(st);
+  const ids = await listIds(st);
   const records = await Promise.all(ids.map((id) => st.get(`orders/${id}`, { type: 'json' })));
   const now = Date.now();
   const keep = [];
@@ -28,8 +27,7 @@ async function listItems(st) {
     else drop.push(ids[i]);
   });
   if (drop.length) {
-    await Promise.all(drop.map((id) => st.delete(`orders/${id}`)));
-    await saveIndex(st, keep.map((r) => r.id));
+    await Promise.all(drop.flatMap((id) => [st.delete(`orders/${id}`), st.delete(`orderclaim/${id}`)]));
   }
   return keep.sort((a, b) => (a.status === 'new') - (b.status === 'new') || a.id.localeCompare(b.id)).reverse();
 }
@@ -39,6 +37,19 @@ async function loadRecord(st, id) {
   if (!rec) throw new HttpError(404, 'İstek bulunamadı');
   if (rec.status !== 'new') throw new HttpError(409, 'Bu istek zaten işlendi');
   return rec;
+}
+
+const STATUS_OF = { approve: 'approved', reject: 'rejected', done: 'done' };
+
+// Bir isteği yalnızca tek bir karar sahiplenebilir (iki cihazdan aynı anda onay → biri 409).
+// Önceki deneme sahiplenip yarıda kaldıysa (adisyona eklendi ama durum yazılamadı) durumu tamamlar ve 409 döner:
+// tekrar denemede ürün ikinci kez eklenmez.
+async function claim(st, rec, action) {
+  if (await setIfAbsent(st, `orderclaim/${rec.id}`, action)) return;
+  const prior = await st.get(`orderclaim/${rec.id}`, { type: 'json' });
+  const current = await st.get(`orders/${rec.id}`, { type: 'json' });
+  if (current && current.status === 'new' && STATUS_OF[prior]) await decide(st, current, STATUS_OF[prior]);
+  throw new HttpError(409, 'Bu istek zaten işlendi');
 }
 
 async function decide(st, rec, status) {
@@ -69,6 +80,7 @@ async function act(st, body) {
       if (!tableIds(await getSettings(st)).includes(rec.table)) {
         throw new HttpError(409, `${rec.label} artık yok, siparişi reddedin`);
       }
+      await claim(st, rec, 'approve');
       const now = new Date().toISOString();
       let open = (await st.get('tabs/open', { type: 'json' })) || {};
       for (const l of rec.lines) open = addItem(open, rec.table, { id: l.itemId, name: l.name, price: l.price }, l.qty, now);
@@ -78,11 +90,13 @@ async function act(st, body) {
     case 'reject': {
       const rec = await loadRecord(st, body.id);
       if (rec.kind !== 'order') throw new HttpError(400, 'Bu bir sipariş değil');
+      await claim(st, rec, 'reject');
       return { item: await decide(st, rec, 'rejected') };
     }
     case 'done': {
       const rec = await loadRecord(st, body.id);
       if (rec.kind === 'order') throw new HttpError(400, 'Siparişi onaylayın ya da reddedin');
+      await claim(st, rec, 'done');
       return { item: await decide(st, rec, 'done') };
     }
     case 'features': {
@@ -121,7 +135,7 @@ export default async (req) => {
   try {
     if (req.method === 'GET') {
       const rev = await getRev(st);
-      const known = Number(new URL(req.url).searchParams.get('rev'));
+      const known = new URL(req.url).searchParams.get('rev');
       if (known === rev) return json(200, { rev });
       const [items, features] = await Promise.all([listItems(st), st.get('features', { type: 'json' })]);
       return json(200, { rev, items, features: normalizeFeatures(features) });

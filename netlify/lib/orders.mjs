@@ -7,7 +7,6 @@ export const KINDS = ['order', 'waiter', 'bill'];
 const MAX_LINES = 15;
 const MAX_QTY = 20;
 const NOTE_MAX = 120;
-const INDEX_MAX = 200;
 
 // Panelden açılıp kapatılan özellikler; kayıt yoksa ikisi de kapalı.
 export function normalizeFeatures(input) {
@@ -77,20 +76,29 @@ export function buildOrder(input, menu) {
 // İstanbul saatine göre YYYYMMDDHHmmss (anahtarlar zamana göre sıralansın diye).
 const stamp = (ms) => new Date(ms + 3 * 60 * 60 * 1000).toISOString().replace(/\D/g, '').slice(0, 14);
 
-export async function loadIndex(st) {
-  const ids = await st.get('orders/index', { type: 'json' });
-  return Array.isArray(ids) ? ids : [];
+export const ID_RE = /^\d{14}-[a-f0-9]{6}$/;
+const RECORD_KEY = /^orders\/(\d{14}-[a-f0-9]{6})$/;
+
+// Kayıtlı tüm isteklerin kimlikleri. Ortak bir liste tutulmaz: aynı anda gelen iki istek birbirini ezemez.
+export async function listIds(st) {
+  const { blobs } = await st.list({ prefix: 'orders/' });
+  return blobs.map((b) => RECORD_KEY.exec(b.key)?.[1]).filter(Boolean);
 }
 
-export async function saveIndex(st, ids) {
-  await st.setJSON('orders/index', ids.slice(-INDEX_MAX));
-}
-
-// Panel yalnızca bu sayıyı sorgular; değişince listeyi çeker.
+// Panel yalnızca bu değeri sorgular; değişince listeyi çeker. Sayaç değil, her yazışta benzersiz bir değer:
+// aynı anda iki yazış aynı değeri üretip panelin birini kaçırmasına yol açamaz.
 export async function bumpRev(st) {
-  const rev = ((await st.get('orders/rev', { type: 'json' })) || 0) + 1;
+  const rev = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
   await st.setJSON('orders/rev', rev);
   return rev;
+}
+
+// Atomik "yoksa yaz" (Redis SET NX). Desteklemeyen depoda (Netlify Blobs) oku-yaz ile yaklaşık.
+export async function setIfAbsent(st, key, value) {
+  if (st.setIfAbsent) return st.setIfAbsent(key, value);
+  if ((await st.get(key, { type: 'json' })) !== null) return false;
+  await st.setJSON(key, value);
+  return true;
 }
 
 export async function createRequest(st, { table, kind, lines, note, total }) {
@@ -108,7 +116,6 @@ export async function createRequest(st, { table, kind, lines, note, total }) {
     decidedAt: null,
   };
   await st.setJSON(`orders/${record.id}`, record);
-  await saveIndex(st, [...(await loadIndex(st)), record.id]);
   await bumpRev(st);
   return record;
 }

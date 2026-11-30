@@ -152,9 +152,14 @@ function renderSent() {
   }));
 }
 
+// Durum sorma aralığı zamanla seyrelir (veritabanı kotasını korumak için): ilk dakika 5 sn, 5. dakikaya kadar 15 sn, sonra 30 sn.
+const gap = (age) => (age < 60_000 ? 5_000 : age < 300_000 ? 15_000 : 30_000);
+
 async function pollSent() {
-  const waiting = sent.filter((s) => s.status === 'new' && Date.now() - s.at < POLL_FOR_MS);
+  const now = Date.now();
+  const waiting = sent.filter((s) => s.status === 'new' && now - s.at < POLL_FOR_MS && now - (s.checked || 0) >= gap(now - s.at) - 500);
   for (const s of waiting) {
+    s.checked = now;
     try {
       const { status } = await request('GET', `/api/table?t=${encodeURIComponent(t)}&id=${encodeURIComponent(s.id)}`);
       s.status = status;

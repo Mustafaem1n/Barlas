@@ -1,7 +1,7 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../netlify/functions/orders.mjs';
-import { createRequest } from '../netlify/lib/orders.mjs';
+import { createRequest, bumpRev } from '../netlify/lib/orders.mjs';
 import { setup } from './helpers/env.mjs';
 import { createToken } from '../netlify/lib/auth.mjs';
 
@@ -35,16 +35,17 @@ test('rev değişmediyse yalnızca {rev}; değiştiyse items + features', async 
   const { fake, auth } = setup();
   const rec = await seed(fake);
   const full = await (await call(auth, 'GET', { query: '?rev=0' })).json();
-  assert.equal(full.rev, 1);
+  assert.equal(full.rev, await fake.get('orders/rev', { type: 'json' }));
   assert.deepEqual(full.features, { freeTables: false, tableOrders: false });
   assert.deepEqual(full.items.map((i) => i.id), [rec.id]);
-  assert.deepEqual(await (await call(auth, 'GET', { query: '?rev=1' })).json(), { rev: 1 });
+  assert.deepEqual(await (await call(auth, 'GET', { query: `?rev=${full.rev}` })).json(), { rev: full.rev });
 });
 
 test('onay: satırlar masanın adisyonuna eklenir, durum approved, rev artar', async () => {
   const { fake, auth } = setup();
   const rec = await seed(fake);
   await fake.setJSON('tabs/open', { 's-4': { openedAt: '2026-12-01T18:00:00.000Z', lines: [{ key: 'cay@1500', itemId: 'cay', name: 'Çay', price: 15, qty: 1 }] } });
+  const revBefore = await fake.get('orders/rev', { type: 'json' });
   const r = await act(auth, { action: 'approve', id: rec.id });
   assert.equal(r.status, 200);
   assert.equal(r.data.item.status, 'approved');
@@ -53,7 +54,7 @@ test('onay: satırlar masanın adisyonuna eklenir, durum approved, rev artar', a
   assert.equal(open['s-4'].lines.length, 1);
   assert.equal(open['s-4'].lines[0].qty, 3);
   assert.deepEqual(r.data.open, open);
-  assert.equal(await fake.get('orders/rev', { type: 'json' }), 2);
+  assert.notEqual(await fake.get('orders/rev', { type: 'json' }), revBefore);
 });
 
 test('ikinci onay 409, adisyonda ürün bir kez', async () => {
@@ -142,4 +143,40 @@ test('24 saatten eski ve bekleyen olmayanlar GET sırasında silinir; bekleyen k
 test('bilinmeyen işlem 400', async () => {
   const { auth } = setup();
   assert.equal((await act(auth, { action: 'x' })).status, 400);
+});
+
+test('aynı anda gelen iki istek de panelde görünür (index ezilmez)', async () => {
+  const { fake, auth } = setup();
+  await seed(fake);
+  await Promise.all([
+    createRequest(fake, { table: 's-1', kind: 'waiter', lines: [], note: '', total: 0 }),
+    createRequest(fake, { table: 's-2', kind: 'bill', lines: [], note: '', total: 0 }),
+  ]);
+  const data = await (await call(auth, 'GET', { query: '?rev=0' })).json();
+  assert.deepEqual(data.items.map((i) => i.table).sort(), ['s-1', 's-2', 's-4']);
+});
+
+test('eşzamanlı iki değişiklik farklı rev üretir (panel ikinciyi kaçırmaz)', async () => {
+  const { fake } = setup();
+  const [a, b] = await Promise.all([bumpRev(fake), bumpRev(fake)]);
+  assert.notEqual(a, b);
+  assert.equal(await fake.get('orders/rev', { type: 'json' }), b);
+});
+
+test('aynı anda iki onay: biri 200, diğeri 409, adisyonda ürün bir kez', async () => {
+  const { fake, auth } = setup();
+  const rec = await seed(fake);
+  const results = await Promise.all([act(auth, { action: 'approve', id: rec.id }), act(auth, { action: 'approve', id: rec.id })]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await fake.get('tabs/open', { type: 'json' }))['s-4'].lines[0].qty, 2);
+});
+
+test('onay yarıda kaldıysa (durum yazılamadı) tekrar denemede ürün ikinci kez eklenmez', async () => {
+  const { fake, auth } = setup();
+  const rec = await seed(fake);
+  await fake.setJSON(`orderclaim/${rec.id}`, 'approve'); // önceki deneme: sahiplenildi, adisyona eklendi, durum yazılamadı
+  const r = await act(auth, { action: 'approve', id: rec.id });
+  assert.equal(r.status, 409);
+  assert.equal(await fake.get('tabs/open', { type: 'json' }), null);
+  assert.equal((await fake.get(`orders/${rec.id}`, { type: 'json' })).status, 'approved');
 });

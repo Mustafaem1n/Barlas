@@ -71,6 +71,10 @@ export function createRedisStore({ url, token, fetch: fetchImpl = globalThis.fet
       await cmd('SET', `d:${key}`, `j:${JSON.stringify(obj)}`);
       if (opts.metadata) await cmd('SET', `m:${key}`, JSON.stringify(opts.metadata));
     },
+    // Anahtar yoksa yazar (Redis SET NX); yazıldıysa true. Aynı anda iki istekten yalnızca biri kazanır.
+    async setIfAbsent(key, obj) {
+      return (await cmd('SET', `d:${key}`, `j:${JSON.stringify(obj)}`, 'NX')) === 'OK';
+    },
     async delete(key) {
       await cmd('DEL', `d:${key}`, `m:${key}`);
     },

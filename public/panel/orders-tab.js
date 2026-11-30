@@ -10,7 +10,7 @@ const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY
 const clock = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
 const KIND = { order: 'Sipariş', waiter: 'Garson çağırıyor', bill: 'Hesap istiyor' };
 
-let rev = -1;
+let rev = ''; // sunucudaki değişiklik işareti (boş = henüz yüklenmedi)
 let items = [];
 let features = { freeTables: false, tableOrders: false };
 let seen = null; // ilk yüklemede görülen bekleyenler için ses çalınmaz
@@ -78,7 +78,7 @@ async function poll() {
   if (busy || !session.token || document.getElementById('editorView').hidden) return;
   busy = true;
   try {
-    const data = await api('GET', `/api/orders?rev=${rev}`);
+    const data = await api('GET', `/api/orders?rev=${encodeURIComponent(rev)}`);
     if (data.rev !== rev && data.items) {
       rev = data.rev;
       items = data.items;
@@ -123,7 +123,7 @@ async function act(r, action, btn) {
     if (err.message === 'unauthorized') return;
     setStatus(err.message, 'error');
     btn.disabled = false;
-    rev = -1; // başka yerde işlenmiş olabilir: listeyi tazele
+    rev = ''; // başka yerde işlenmiş olabilir: listeyi tazele
     poll();
   }
 }
