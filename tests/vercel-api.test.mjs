@@ -76,3 +76,10 @@ test('vercel.json: /admin ve /img yönlendirmeleri, çıktı klasörü public', 
   assert.equal(r['/admin'], '/admin.html');
   assert.equal(r['/img/:id'], '/api/image?id=:id');
 });
+
+test('vercel: /api/table herkese açık, kapalıyken enabled false', async () => {
+  const { GET } = await api('table');
+  const res = await GET(new Request(`${B}/api/table`));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { enabled: false });
+});
