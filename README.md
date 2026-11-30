@@ -123,6 +123,23 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 - **Ara** düğmesiyle telefondan doğrudan arayabilirsin. Aradıktan sonra **Arandı olarak işaretle**.
 - Talepler sen silene kadar saklanır. Formdaki KVKK metninde görünen işletme adını **Ayarlar**'dan değiştirebilirsin.
 
+### Boş masa durumu ve masadan sipariş
+- İkisi de **Ayarlar → Masa Özellikleri**'nden ayrı ayrı açılıp kapanır (başta kapalı). Düğmeye basınca hemen
+  kaydedilir. Menü sitesi bu düğmelerden hiç etkilenmez, her zaman açıktır.
+- **Boş masa durumu** açıkken sitenin başında "Şu an 5 masa boş" yazar. Açık adisyonu olmayan masa boş sayılır,
+  bu yüzden müşteri oturunca masanın hesabını hemen aç.
+- **Masa QR'ları**: **Ayarlar → Masalar → Sipariş için QR üret** → her masanın QR'ı tek zip olarak iner
+  (`Masa 1.png`, `Bahce 1.png` …). Yazdırıp masalara koy. Her QR yalnızca kendi masasına sipariş verir;
+  adres tahmin edilemez. Bir QR'ın kopyalandığından şüphelenirsen masayı seçip **Bu masanın QR'ını yenile**:
+  eski QR çalışmaz olur, yenisini bas.
+- **Masadan sipariş** açıkken müşteri QR'ı okutur, menüden seçip sipariş gönderir; ayrıca **Garson çağır** ve
+  **Hesap istiyorum** düğmeleri var. Kapalıyken QR sayfası "Bu hizmet şu an kullanılamıyor" der.
+- İstekler panelde **Siparişler** sekmesine düşer (10 saniye içinde). Kasadaki bilgisayarda panel açık dursun:
+  yeni istekte ses çalar, sağ altta uyarı çıkar, sekme başlığında sayı görünür. Ses çalmıyorsa panelde bir yere
+  tıkla ya da **🔔 Sesli uyarıyı aç**'a bas (tarayıcılar sesi ancak sayfaya dokunulunca açar).
+- Siparişte **Onayla — hesaba ekle** → ürünler o masanın adisyonuna eklenir. **Reddet** → eklenmez,
+  müşterinin ekranında "onaylanmadı, garsona danışın" yazar. Çağrılarda **Tamam, ilgilenildi**.
+
 ## Şifre değiştirme
 
 Netlify → Environment variables → `ADMIN_PASSWORD`'ü değiştir → Trigger deploy.

@@ -7,8 +7,10 @@ import { settingsTab } from './settings-tab.js';
 import { campaignsTab } from './campaigns-tab.js';
 import { eventsTab } from './events-tab.js';
 import { requestsTab, startRequestPolling } from './requests-tab.js';
+import { ordersTab, startOrderPolling } from './orders-tab.js';
 
 registerTab(adisyonTab);
+registerTab(ordersTab);
 registerTab(menuTab);
 registerTab(campaignsTab);
 registerTab(eventsTab);
@@ -49,6 +51,7 @@ async function enter() {
   if (!pollingStarted) {
     pollingStarted = true;
     startRequestPolling();
+    startOrderPolling();
   }
 }
 

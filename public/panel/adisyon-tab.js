@@ -670,6 +670,7 @@ export const adisyonTab = {
     menuState.onChange(loadProducts); // menü kaydedilince fiyatlar güncellensin
     window.addEventListener('barlas:login', () => queue.resume());
     window.addEventListener('barlas:tables', () => { loadState(); loadPlan(); });
+    window.addEventListener('barlas:tabs-changed', loadState); // masadan gelen sipariş onaylandı
     window.addEventListener('barlas:tab', () => setTimeout(updateTabIndicator, 0));
     // Başka sekmedeyken de açık masa bilgisi güncel kalsın (dakikada bir).
     setInterval(() => {

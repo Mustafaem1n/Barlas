@@ -830,3 +830,39 @@ body.admin {
   color: var(--text);
   font: inherit;
 }
+
+/* ---------- Siparişler sekmesi ---------- */
+.od-list { display: grid; gap: 4px; }
+.od-section { margin: 16px 0 6px; font-size: 15px; color: var(--muted); font-weight: 600; }
+.od-off { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border); color: var(--muted); }
+.od.new { border-color: var(--accent); }
+.od.handled { opacity: 0.6; }
+.od-waiter.new, .od-bill.new { border-color: var(--ok); }
+.od-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.od-table { margin: 0; font-family: var(--display); font-size: 22px; color: var(--accent-soft); }
+.od-kind { font-weight: 600; }
+.od-time { color: var(--muted); font-size: 13px; flex: 1; }
+.od-lines { list-style: none; margin: 10px 0 0; padding: 0; }
+.od-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 16px; }
+.od-total { margin: 8px 0 0; text-align: right; font-weight: 700; }
+.od-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.od-actions .btn { min-height: 44px; }
+.od-sound { margin-bottom: 10px; }
+.od-alert {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  animation: od-pulse 1.6s ease-in-out infinite;
+}
+@keyframes od-pulse { 50% { transform: translateY(-3px); } }
