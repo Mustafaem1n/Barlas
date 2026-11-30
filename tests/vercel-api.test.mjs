@@ -83,3 +83,11 @@ test('vercel: /api/table herkese açık, kapalıyken enabled false', async () =>
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { enabled: false });
 });
+
+test('vercel: /api/orders girişli, özellik ayarı kaydedilir', async () => {
+  const auth = await login();
+  const { POST, GET } = await api('orders');
+  assert.equal((await GET(new Request(`${B}/api/orders`))).status, 401);
+  const res = await POST(new Request(`${B}/api/orders`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'features', freeTables: true }) }));
+  assert.deepEqual((await res.json()).features, { freeTables: true, tableOrders: false });
+});
