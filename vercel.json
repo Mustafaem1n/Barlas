@@ -4,7 +4,17 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/img/:id", "destination": "/api/image?id=:id" }
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/masa",
+      "destination": "/masa.html"
+    },
+    {
+      "source": "/img/:id",
+      "destination": "/api/image?id=:id"
+    }
   ]
 }
