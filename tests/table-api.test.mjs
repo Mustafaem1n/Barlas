@@ -228,3 +228,11 @@ test('paket: aynı IP 10 dakikada 4. istek 429; genel sınır 30', async () => {
   at('2026-12-01T18:10:01Z');
   assert.equal((await delivery('3.3.3.3')).status, 201);
 });
+
+test('paket kapatılsa da gönderilmiş siparişin durumu sorulabilir', async () => {
+  const { fake } = setup();
+  await deliveryOn(fake);
+  const { id } = await (await delivery()).json();
+  await fake.setJSON('features', { delivery: false });
+  assert.deepEqual(await (await get(`?d=1&id=${id}`)).json(), { status: 'new' });
+});

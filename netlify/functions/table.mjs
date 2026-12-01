@@ -45,9 +45,12 @@ async function todaysPhone(st) {
 }
 
 async function deliveryGet(st, features, params) {
-  if (!features.delivery) return json(200, { enabled: false });
   const id = params.get('id');
-  if (id === null) return json(200, { enabled: true, phone: await todaysPhone(st) });
+  if (id === null) {
+    if (!features.delivery) return json(200, { enabled: false });
+    return json(200, { enabled: true, phone: await todaysPhone(st) });
+  }
+  // Gönderilmiş siparişin durumu, özellik sonradan kapatılsa da görünür (müşteri yolda bekliyor olabilir).
   const rec = ID_RE.test(id) ? await st.get(`orders/${id}`, { type: 'json' }) : null;
   if (!rec || rec.kind !== 'delivery') return json(404, { error: 'Sipariş bulunamadı' });
   return json(200, { status: rec.status });

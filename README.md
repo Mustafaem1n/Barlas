@@ -150,7 +150,8 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 - Paket, **Siparişler** sekmesine sesli uyarıyla düşer: adres ve müşteri telefonu (dokununca arar) görünür.
   **Onayla** → "Yoldaki paketler"e geçer (adisyona eklenmez). Kurye dönünce **Teslim edildi — para alındı** →
   sipariş o günün **Ödenenler** listesine "Paket — Ad" olarak yazılır, günün toplamına girer (geri alınamaz).
-  **Reddet** → müşterinin ekranında "onaylanmadı, lütfen bizi arayın" yazar.
+  **Reddet** → müşterinin ekranında "onaylanmadı, lütfen bizi arayın" yazar. Müşteri kapıda yoksa ya da vazgeçtiyse
+  yoldaki paketi **İptal (teslim edilemedi)** ile kapat; Ödenenler'e yazılmaz.
 - Sahte siparişe karşı aynı bağlantıdan 10 dakikada en çok 3, toplamda 30 paket kabul edilir.
   Şüpheli siparişte müşteriyi arayıp doğrulayın.
 

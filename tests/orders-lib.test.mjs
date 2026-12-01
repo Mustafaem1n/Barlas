@@ -103,7 +103,7 @@ test('normalizePhones: en çok 10 kişi, geçersizler atılır, seçim sınırda
   assert.deepEqual(normalizePhones(null), { people: [], active: -1 });
   const p = normalizePhones({ people: [
     { name: ' Ahmet ', phone: '0532 111 22 33' }, { name: '', phone: '05321112233' }, { name: 'Kısa', phone: '12' }, { name: 'Mehmet', phone: '0541 000 00 00' },
-  ], active: 1 });
+  ], active: 3 }); // panelde 4. satır (Mehmet) seçili
   assert.deepEqual(p.people, [{ name: 'Ahmet', phone: '0532 111 22 33' }, { name: 'Mehmet', phone: '0541 000 00 00' }]);
   assert.equal(p.active, 1);
   assert.equal(normalizePhones({ people: p.people, active: 5 }).active, -1);
@@ -128,4 +128,10 @@ test('createRequest: paket kaydı müşteri ve etiket taşır', async () => {
   const masa = await createRequest(st, { table: 's-1', kind: 'waiter', lines: [], note: '', total: 0 });
   assert.equal(masa.label, 'Masa 1');
   assert.equal('customer' in masa, false);
+});
+
+test('normalizePhones: seçim, atılan satırlardan sonra da aynı kişiyi gösterir', () => {
+  const people = [{ name: 'A', phone: '05321112233' }, { name: '', phone: '' }, { name: 'C', phone: '05331112233' }, { name: 'D', phone: '05341112233' }];
+  assert.deepEqual(activePhone({ people, active: 2 }), { name: 'C', phone: '05331112233' });
+  assert.equal(normalizePhones({ people, active: 1 }).active, -1); // seçilen satır geçersizdi
 });

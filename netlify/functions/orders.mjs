@@ -71,22 +71,25 @@ async function writeDeliveryPaid(st, rec) {
   });
 }
 
-// "Teslim edildi" bir kez işlenir. Önceki deneme yarıda kaldıysa (Ödenenler'e yazıldı, durum yazılamadı) tamamlanır.
-async function deliver(st, id) {
+// Yoldaki paketin sonu: "Teslim edildi" (Ödenenler'e yazılır) ya da "İptal" (gelmedi/vazgeçti, yazılmaz).
+// İkisinden yalnızca biri, bir kez işlenir. Önceki deneme yarıda kaldıysa sahiplenen karar tamamlanır;
+// teslim kaydının anahtarı sipariş kimliği olduğundan tekrar yazılsa da ikinci kayıt oluşmaz.
+async function finishDelivery(st, id, action) {
   const rec = await loadAny(st, id);
   if (rec.kind !== 'delivery') throw new HttpError(400, 'Bu bir paket siparişi değil');
   if (rec.status === 'new') throw new HttpError(409, 'Önce siparişi onaylayın');
   if (rec.status !== 'approved') throw new HttpError(409, 'Bu istek zaten işlendi');
-  if (!(await setIfAbsent(st, `orderdeliver/${rec.id}`, 'deliver'))) {
+  if (!(await setIfAbsent(st, `orderdeliver/${rec.id}`, action))) {
+    const prior = await st.get(`orderdeliver/${rec.id}`, { type: 'json' });
     const current = await st.get(`orders/${rec.id}`, { type: 'json' });
     if (current?.status === 'approved') {
-      await writeDeliveryPaid(st, current); // aynı anahtara yazar: ikinci kayıt oluşmaz
-      await decide(st, current, 'delivered');
+      if (prior === 'deliver') await writeDeliveryPaid(st, current);
+      if (prior === 'deliver' || prior === 'cancel') await decide(st, current, prior === 'deliver' ? 'delivered' : 'cancelled');
     }
     throw new HttpError(409, 'Bu istek zaten işlendi');
   }
-  await writeDeliveryPaid(st, rec);
-  return { item: await decide(st, rec, 'delivered') };
+  if (action === 'deliver') await writeDeliveryPaid(st, rec);
+  return { item: await decide(st, rec, action === 'deliver' ? 'delivered' : 'cancelled') };
 }
 
 const STATUS_OF = { approve: 'approved', reject: 'rejected', done: 'done' };
@@ -154,7 +157,8 @@ async function act(st, body) {
       return { item: await decide(st, rec, 'done') };
     }
     case 'deliver':
-      return deliver(st, body.id);
+    case 'cancel':
+      return finishDelivery(st, body.id, body.action);
     case 'phones': {
       const phones = normalizePhones(body);
       await st.setJSON('delivery/phones', phones);
@@ -189,7 +193,7 @@ async function act(st, body) {
 
 // Girişli:
 // GET  /api/orders?rev=N → { rev } ya da (rev değiştiyse) { rev, items, features }
-// POST /api/orders       → { action: approve|reject|done|deliver|phones|features|tokens|renew, ... }
+// POST /api/orders       → { action: approve|reject|done|deliver|cancel|phones|features|tokens|renew, ... }
 export default async (req) => {
   if (!isAuthed(req)) return json(401, { error: 'Oturum geçersiz, tekrar giriş yapın' });
   const st = store();

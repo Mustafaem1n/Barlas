@@ -121,6 +121,8 @@ async function act(r, action, btn) {
       setStatus(`${r.label} hesabına eklendi ✓`, 'ok');
     } else if (action === 'deliver') {
       setStatus(`${r.label} teslim edildi, Ödenenler'e eklendi ✓`, 'ok');
+    } else if (action === 'cancel') {
+      setStatus(`${r.label} iptal edildi`, 'ok');
     }
     updateIndicators();
     render();
@@ -138,7 +140,10 @@ async function act(r, action, btn) {
 
 function actions(r, btn) {
   if (r.kind === 'delivery' && r.status === 'approved') {
-    return [btn('Teslim edildi — para alındı', 'primary', 'deliver', `${r.label}: paket teslim edildi ve ${money.format(r.total / 100)} nakit alındı mı?`)];
+    return [
+      btn('Teslim edildi — para alındı', 'primary', 'deliver', `${r.label}: paket teslim edildi ve ${money.format(r.total / 100)} nakit alındı mı?`),
+      btn('İptal (teslim edilemedi)', 'ghost danger', 'cancel', `${r.label} iptal edilsin mi? Ödenenler'e yazılmaz.`),
+    ];
   }
   if (r.status !== 'new') return null;
   if (r.kind === 'delivery') return [btn('Onayla', 'primary', 'approve'), btn('Reddet', 'ghost danger', 'reject')];
@@ -168,6 +173,7 @@ function card(r) {
     rejected: 'Reddedildi',
     done: 'Tamam',
     delivered: 'Teslim edildi',
+    cancelled: 'İptal edildi',
   }[r.status];
   const acts = actions(r, btn);
   const state = isNew ? ' new' : r.kind === 'delivery' && r.status === 'approved' ? ' approved' : ' handled';

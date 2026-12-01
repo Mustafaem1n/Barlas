@@ -272,3 +272,28 @@ test('paket: teslim yarıda kaldıysa tekrar denemede tamamlanır, tek kayıt', 
   assert.equal((await fake.get(`orders/${rec.id}`, { type: 'json' })).status, 'delivered');
   assert.equal(fake._keys().filter((k) => k.startsWith('tabs/paid/')).length, 1);
 });
+
+test('paket: onaylanmış paket iptal edilebilir, Ödenenler\'e yazılmaz; iptal sonrası teslim 409', async () => {
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  assert.equal((await act(auth, { action: 'cancel', id: rec.id })).status, 409); // önce onay
+  await act(auth, { action: 'approve', id: rec.id });
+  const c = await act(auth, { action: 'cancel', id: rec.id });
+  assert.equal(c.status, 200);
+  assert.equal(c.data.item.status, 'cancelled');
+  assert.equal((await act(auth, { action: 'deliver', id: rec.id })).status, 409);
+  assert.equal(fake._keys().filter((k) => k.startsWith('tabs/paid/')).length, 0);
+});
+
+test('paket: aynı anda iptal ve teslim → yalnızca biri geçer', async () => {
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  await act(auth, { action: 'approve', id: rec.id });
+  const rs = await Promise.all([act(auth, { action: 'cancel', id: rec.id }), act(auth, { action: 'deliver', id: rec.id })]);
+  assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409]);
+  const status = (await fake.get(`orders/${rec.id}`, { type: 'json' })).status;
+  const paid = fake._keys().filter((k) => k.startsWith('tabs/paid/')).length;
+  assert.ok((status === 'cancelled' && paid === 0) || (status === 'delivered' && paid === 1));
+});

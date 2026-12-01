@@ -174,6 +174,7 @@ const STATUS = {
     approved: 'Onaylandı ✓ Hazırlanıyor — ödeme kapıda nakit',
     rejected: 'Sipariş onaylanmadı, lütfen bizi arayın',
     delivered: 'Teslim edildi ✓ Afiyet olsun',
+    cancelled: 'Sipariş iptal edildi, lütfen bizi arayın',
   },
 };
 const statusText = (s) => (s.call ? STATUS.call : DELIVERY ? STATUS.delivery : STATUS.order)[s.status] || '';
@@ -206,7 +207,7 @@ async function pollSent() {
     s.checked = now;
     try {
       const { status } = await request('GET', statusUrl(s.id));
-      s.status = status;
+      if (typeof status === 'string') s.status = status;
     } catch { /* sonraki turda tekrar */ }
   }
   if (waiting.length) { persist(); renderSent(); }

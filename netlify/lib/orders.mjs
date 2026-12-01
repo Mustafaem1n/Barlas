@@ -98,11 +98,15 @@ const MAX_PEOPLE = 10;
 // Ayarlar'daki "aranacak numara" kişi listesi ve bugün seçili olanın sırası (-1 = seçili yok).
 export function normalizePhones(input) {
   const p = input && typeof input === 'object' ? input : {};
-  const people = (Array.isArray(p.people) ? p.people : [])
-    .map((x) => ({ name: clean(x?.name).slice(0, 30), phone: clean(x?.phone).slice(0, 20) }))
-    .filter((x) => x.name && phoneDigits(x.phone).ok)
-    .slice(0, MAX_PEOPLE);
-  const active = Number.isInteger(p.active) && p.active >= 0 && p.active < people.length ? p.active : -1;
+  // Seçim, panelin gönderdiği (boş/geçersiz satırlar dahil) sıraya göredir; satırlar atılınca yeni sıraya çevrilir.
+  const people = [];
+  let active = -1;
+  (Array.isArray(p.people) ? p.people : []).forEach((x, i) => {
+    const person = { name: clean(x?.name).slice(0, 30), phone: clean(x?.phone).slice(0, 20) };
+    if (!person.name || !phoneDigits(person.phone).ok || people.length >= MAX_PEOPLE) return;
+    if (i === p.active) active = people.length;
+    people.push(person);
+  });
   return { people, active };
 }
 
