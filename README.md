@@ -92,6 +92,8 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 - Panel **Adisyon** sekmesiyle açılır. Boş masalar düz, açık masalar bronz renkte ve tutarıyla görünür.
 - Masaya dokun → **Ürün ara** kutusuna yaz ("cay", "kunefe" gibi Türkçe harfsiz yazmak da olur) → ürüne dokun.
   Her dokunuş 1 adet ekler; satırdaki **− / +** ile adet, **✕** ile silme.
+- Satırdaki **−10 ₺ / +10 ₺** bir adedin fiyatını değiştirir (ör. bol malzemeli waffle 270 → 300): o adet
+  "Waffle (+30)" diye ayrı satıra geçer, diğerleri menü fiyatında kalır. Fiyat 0'ın altına inmez.
 - Her işlem anında kaydedilir; sağ üstte **Kaydedildi ✓** görünür. İnternet koparsa kırmızı uyarı çıkar,
   bağlantı gelince **Tekrar dene**'ye bas — hiçbir sipariş kaybolmaz.
 - Masa kalkarken **Masayı kapat** → büyük toplamı göster → **Ödendi**.

@@ -3,7 +3,7 @@ import { store } from '../lib/store.mjs';
 import { json, isAuthed } from '../lib/auth.mjs';
 import { businessDay, isDate } from '../lib/time.mjs';
 import {
-  addItem, changeQty, removeLine, moveTable, restoreLines, tableTotal,
+  addItem, changeQty, removeLine, repriceOne, moveTable, restoreLines, tableTotal,
   tableIds, tableLabel, normalizeSettings,
 } from '../../public/shared/tabs-logic.mjs';
 
@@ -75,6 +75,16 @@ async function applyOp(st, body) {
       checkLine(open, body.table, body.key);
       return { open: changeQty(open, body.table, body.key, body.delta) };
     }
+    case 'price': {
+      checkTable(settings, body.table);
+      if (body.delta !== 10 && body.delta !== -10) throw new HttpError(400, 'Geçersiz fiyat değişikliği');
+      checkLine(open, body.table, body.key);
+      try {
+        return { open: repriceOne(open, body.table, body.key, body.delta) };
+      } catch (err) {
+        throw new HttpError(400, err.message);
+      }
+    }
     case 'remove': {
       checkTable(settings, body.table);
       checkLine(open, body.table, body.key);
@@ -142,7 +152,7 @@ async function readBody(req) {
 }
 
 // GET  /api/tabs           → açık masalar, masa ayarları, bugünün iş günü
-// POST /api/tabs           → { op: add|qty|remove|move|pay|reopen, ... }
+// POST /api/tabs           → { op: add|qty|price|remove|move|pay|reopen, ... }
 // GET  /api/tabs/paid      → ?day=YYYY-MM-DD (varsayılan bugünün iş günü) ödenen masalar + toplam
 // PUT  /api/tabs/settings  → { salon, garden } masa sayıları
 export default async (req) => {

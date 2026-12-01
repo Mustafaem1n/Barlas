@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   kurus, tableIds, tableLabel, lineKey, addItem, changeQty, removeLine, mergeLines,
-  moveTable, tableTotal, restoreLines, normalizeSettings,
+  moveTable, tableTotal, restoreLines, normalizeSettings, repriceOne, lineName,
 } from '../public/shared/tabs-logic.mjs';
 
 const cay = { id: 'cay', name: 'Çay', price: 30 };
@@ -118,4 +118,39 @@ test('openTablesSummary fiş satırları: etiket, tutar (kuruş) ve toplam', asy
     { id: 'b-1', label: 'Bahçe 1', total: 1000 },
   ]);
   assert.equal(sum.total, 20999);
+});
+
+const waffle = { id: 'waffle', name: 'Waffle', price: 270 };
+
+test('repriceOne: çok adetli satırdan tek adet yeni fiyata ayrılır', () => {
+  const a = addItem(addItem({}, 's-1', waffle, 1, T0), 's-1', waffle, 1, T0);
+  const b = repriceOne(a, 's-1', lineKey('waffle', 27000), 10);
+  assert.equal(a['s-1'].lines.length, 1);
+  assert.deepEqual(b['s-1'].lines.map((l) => [l.price, l.qty, l.key]), [[270, 1, 'waffle@27000'], [280, 1, 'waffle@28000']]);
+  assert.equal(b['s-1'].lines[1].base, 270);
+  assert.equal(lineName(b['s-1'].lines[1]), 'Waffle (+10)');
+  assert.equal(lineName(b['s-1'].lines[0]), 'Waffle');
+  assert.equal(tableTotal(b['s-1']), 55000);
+});
+
+test('repriceOne: tek adet yerinde değişir, ardışık adımlar birikir, menü fiyatına dönünce birleşir', () => {
+  let o = addItem({}, 's-1', waffle, 1, T0);
+  o = repriceOne(o, 's-1', 'waffle@27000', 10);
+  o = repriceOne(o, 's-1', 'waffle@28000', 10);
+  o = repriceOne(o, 's-1', 'waffle@29000', 10);
+  assert.deepEqual(o['s-1'].lines.map((l) => [l.price, l.qty]), [[300, 1]]);
+  assert.equal(lineName(o['s-1'].lines[0]), 'Waffle (+30)');
+  o = addItem(o, 's-1', waffle, 1, T1);
+  o = repriceOne(o, 's-1', 'waffle@27000', -10);
+  assert.equal(lineName(o['s-1'].lines[1]), 'Waffle (−10)');
+  o = repriceOne(o, 's-1', 'waffle@26000', 10);
+  assert.deepEqual(o['s-1'].lines.map((l) => [l.price, l.qty, 'base' in l]), [[300, 1, true], [270, 1, false]]);
+});
+
+test('repriceOne: 0 olabilir, altı ve bilinmeyen satır hata', () => {
+  let o = addItem({}, 's-1', { id: 'su', name: 'Su', price: 10 }, 1, T0);
+  o = repriceOne(o, 's-1', 'su@1000', -10);
+  assert.equal(o['s-1'].lines[0].price, 0);
+  assert.throws(() => repriceOne(o, 's-1', 'su@0', -10), /0/);
+  assert.throws(() => repriceOne(o, 's-1', 'yok@1', 10), /satır/);
 });

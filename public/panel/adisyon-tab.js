@@ -6,6 +6,7 @@ import { fold, matches } from '../shared/search.mjs';
 import { createQueue } from '../shared/queue.mjs';
 import {
   addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf, openTablesSummary,
+  repriceOne, lineName,
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
 import { renderPlanView, renderPlanEditor } from './floorplan-view.js';
@@ -104,6 +105,7 @@ function describe(op) {
   if (op.op === 'pay') return `${where} kapatma`;
   if (op.op === 'move') return `${where} taşıma`;
   if (op.op === 'reopen') return 'Geri alma';
+  if (op.op === 'price') return `${where} fiyat değişikliği`;
   return `${where} değişikliği`;
 }
 
@@ -116,6 +118,7 @@ function display() {
         const item = productIndex.get(op.itemId);
         if (item) open = addItem(open, op.table, item, 1, new Date().toISOString());
       } else if (op.op === 'qty') open = changeQty(open, op.table, op.key, op.delta);
+      else if (op.op === 'price') open = repriceOne(open, op.table, op.key, op.delta);
       else if (op.op === 'remove') open = removeLine(open, op.table, op.key);
       else if (op.op === 'move') open = moveTable(open, op.from, op.to);
       else if (op.op === 'pay') { open = { ...open }; delete open[op.table]; }
@@ -433,25 +436,39 @@ function renderPlanEdit() {
 // ---------- masa detayı ----------
 
 function lineRow(line) {
+  const name = lineName(line);
+  const price = (delta) => push({ op: 'price', table: current, key: line.key, delta });
   return el('div', { class: 'ad-line' }, [
     el('div', { class: 'ad-line-name' }, [
       el('span', { class: 'ad-line-qty', text: `${line.qty} ×` }),
-      el('span', { text: line.name }),
+      el('span', { text: name }),
     ]),
     el('span', { class: 'ad-line-sum', text: fmtKurus(Math.round(line.price * 100) * line.qty) }),
     el('div', { class: 'ad-line-actions' }, [
-      el('button', { type: 'button', class: 'icon-btn', text: '−', 'aria-label': `${line.name} azalt`, onclick: () => push({ op: 'qty', table: current, key: line.key, delta: -1 }) }),
-      el('button', { type: 'button', class: 'icon-btn', text: '+', 'aria-label': `${line.name} artır`, onclick: () => push({ op: 'qty', table: current, key: line.key, delta: 1 }) }),
+      el('button', { type: 'button', class: 'icon-btn', text: '−', 'aria-label': `${name} azalt`, onclick: () => push({ op: 'qty', table: current, key: line.key, delta: -1 }) }),
+      el('button', { type: 'button', class: 'icon-btn', text: '+', 'aria-label': `${name} artır`, onclick: () => push({ op: 'qty', table: current, key: line.key, delta: 1 }) }),
       el('button', {
         type: 'button',
         class: 'icon-btn danger',
         text: '✕',
-        'aria-label': `${line.name} sil`,
+        'aria-label': `${name} sil`,
         onclick: () => {
-          if (line.qty > 1 && !confirm(`${line.qty} adet ${line.name} silinsin mi?`)) return;
+          if (line.qty > 1 && !confirm(`${line.qty} adet ${name} silinsin mi?`)) return;
           push({ op: 'remove', table: current, key: line.key });
         },
       }),
+      el('div', { class: 'ad-price', title: 'Bir adedin fiyatını 10 ₺ değiştirir' }, [
+        el('button', {
+          type: 'button',
+          class: 'ad-price-btn',
+          text: '−10 ₺',
+          disabled: line.price < 10,
+          'aria-label': `Bir ${name} fiyatını 10 lira azalt`,
+          onclick: () => price(-10),
+        }),
+        el('span', { class: 'ad-price-unit', text: money.format(line.price) }),
+        el('button', { type: 'button', class: 'ad-price-btn', text: '+10 ₺', 'aria-label': `Bir ${name} fiyatını 10 lira artır`, onclick: () => price(10) }),
+      ]),
     ]),
   ]);
 }
@@ -565,7 +582,7 @@ function renderClose() {
     el('div', { class: 'ad-closebox panel' }, [
       el('h2', { class: 'ad-title', text: `${tableLabel(current)} — Hesap` }),
       el('div', { class: 'ad-close-lines' }, table.lines.map((l) => el('div', { class: 'ad-close-line' }, [
-        el('span', { text: `${l.qty} × ${l.name}` }),
+        el('span', { text: `${l.qty} × ${lineName(l)}` }),
         el('span', { text: fmtKurus(Math.round(l.price * 100) * l.qty) }),
       ]))),
       el('p', { class: 'ad-bigtotal', text: fmtKurus(tableTotal(table)) }),

@@ -66,6 +66,43 @@ export function removeLine(open, tableId, key) {
   return o;
 }
 
+export const PRICE_MAX = 100000;
+
+// Tek bir adedin fiyatını delta TL değiştirir: adet satırdan ayrılır, yeni fiyatlı satıra eklenir.
+// Menü fiyatı `base` alanında taşınır (yalnızca fiyat farklıyken); menü fiyatına dönünce normal satırla birleşir.
+export function repriceOne(open, tableId, key, delta) {
+  const o = clone(open);
+  const table = o[tableId];
+  const line = table && table.lines.find((l) => l.key === key);
+  if (!line) throw new Error('Bu satır artık yok');
+  const base = line.base ?? line.price;
+  const price = (kurus(line.price) + kurus(delta)) / 100;
+  if (price < 0) throw new Error('Fiyat 0 ₺\'nin altına inemez');
+  if (price > PRICE_MAX) throw new Error('Fiyat çok yüksek');
+  table.lines = table.lines
+    .map((l) => (l.key === key ? { ...l, qty: l.qty - 1 } : l))
+    .filter((l) => l.qty > 0);
+  const moved = { key: lineKey(line.itemId, kurus(price)), itemId: line.itemId, name: line.name, price, qty: 1 };
+  if (kurus(price) !== kurus(base)) moved.base = base;
+  // Satır yerinde kalsın: tek adetlik satır değişince aynı sıraya, bölününce hemen altına girer.
+  const at = table.lines.findIndex((l) => l.key === moved.key);
+  if (at >= 0) table.lines[at] = { ...table.lines[at], qty: table.lines[at].qty + 1 };
+  else {
+    const idx = open[tableId].lines.findIndex((l) => l.key === key);
+    table.lines.splice(line.qty > 1 ? idx + 1 : idx, 0, moved);
+  }
+  return o;
+}
+
+// Ekranda gösterilecek satır adı: menü fiyatından farklıysa farkı ekler ("Waffle (+30)").
+export function lineName(line) {
+  if (line.base == null) return line.name;
+  const diff = (kurus(line.price) - kurus(line.base)) / 100;
+  if (!diff) return line.name;
+  const n = Number.isInteger(diff) ? Math.abs(diff) : Math.abs(diff).toFixed(2);
+  return `${line.name} (${diff > 0 ? '+' : '−'}${n})`;
+}
+
 const earlier = (a, b) => (!a ? b : !b ? a : a < b ? a : b);
 
 export function restoreLines(open, tableId, lines, openedAt) {

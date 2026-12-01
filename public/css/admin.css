@@ -447,6 +447,13 @@ body.admin {
 .ad-line-sum { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ad-line-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
 .ad-line-actions .icon-btn { width: 44px; height: 40px; font-size: 18px; }
+.ad-price { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.ad-price-unit { min-width: 64px; text-align: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ad-price-btn {
+  height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.ad-price-btn:disabled { opacity: .4; cursor: default; }
 .ad-empty { padding: 16px 0; margin: 0; }
 .ad-total {
   display: flex;
