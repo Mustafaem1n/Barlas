@@ -89,7 +89,8 @@ export function normalizeCustomer(input) {
   const phone = phoneDigits(c.phone);
   if (!phone.ok) throw new Error('Geçerli bir telefon numarası yazın');
   const address = clean(c.address);
-  if (address.length < 10 || address.length > 300) throw new Error('Açık adresinizi yazın (mahalle, sokak, numara)');
+  // Serbest yazı: "Camii karşısı, mavi bina" gibi tarifler de olur.
+  if (address.length < 3 || address.length > 300) throw new Error('Lütfen adres ya da bir tarif yazın');
   return { name, phone: phone.normalized, address };
 }
 

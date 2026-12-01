@@ -94,7 +94,10 @@ test('normalizeCustomer: zorunlu alanlar ve sınırlar', () => {
   assert.throws(() => normalizeCustomer(null), /Adınızı/);
   assert.throws(() => normalizeCustomer({ name: 'A', phone: '05321112233', address: 'x'.repeat(10) }), /Adınızı/);
   assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '12345', address: 'x'.repeat(10) }), /telefon/);
-  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'kısa' }), /adres/);
+  assert.equal(normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'Camii karşısı' }).address, 'Camii karşısı');
+  assert.equal(normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'PTT' }).address, 'PTT');
+  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'ab' }), /adres/);
+  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: '   ' }), /adres/);
   assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'x'.repeat(301) }), /adres/);
   assert.throws(() => normalizeCustomer({ name: 'x'.repeat(41), phone: '05321112233', address: 'x'.repeat(10) }), /Adınızı/);
 });

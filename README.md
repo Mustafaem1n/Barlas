@@ -143,7 +143,8 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 
 ### Paket sipariş (kapıda nakit)
 - **Ayarlar → Ek Özellikler → Paket sipariş** açıkken sitenin başında **🛵 Paket sipariş** düğmesi çıkar (`/paket`).
-  Müşteri menüden seçer, adını, telefonunu ve açık adresini yazıp gönderir. Ödeme kapıda nakit alınır.
+  Müşteri menüden seçer, adını, telefonunu ve adresini yazıp gönderir
+  (adres serbest: "Camii karşısı, mavi bina" gibi bir tarif de olur). Ödeme kapıda nakit alınır.
 - Sayfanın başında **📞 Telefonla sipariş** düğmesi o günün numarasını arar. Numaralar **Ayarlar → Paket için aranacak
   numara**'da: kişileri bir kez ekleyip **Numaraları kaydet**, her gün o gün duran kişinin yanındaki **Bugün**'e dokun
   (hemen kaydedilir). Seçili kişi yoksa kafe telefonu görünür.

@@ -122,7 +122,7 @@ async function sendOrder() {
     if (missing) {
       btn.disabled = false;
       $(missing[1]).focus();
-      $('toError').textContent = 'Lütfen adınızı, telefonunuzu ve adresinizi yazın';
+      $('toError').textContent = 'Lütfen adınızı, telefonunuzu ve adresinizi (ya da bir tarif) yazın';
       return;
     }
     Object.assign(body, { kind: 'delivery', customer });

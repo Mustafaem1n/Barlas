@@ -196,7 +196,7 @@ test('paket POST → 201; sunucu fiyatı, müşteri, etiket', async () => {
 test('paket: eksik adres 400, boş sepet 400, menü yoksa 409', async () => {
   const { fake } = setup();
   await deliveryOn(fake);
-  const a = await delivery('2.2.2.2', { customer: { ...CUSTOMER, address: 'yok' } });
+  const a = await delivery('2.2.2.2', { customer: { ...CUSTOMER, address: '' } });
   assert.equal(a.status, 400);
   assert.match((await a.json()).error, /adres/);
   assert.equal((await delivery('2.2.2.2', { lines: [] })).status, 400);

@@ -29,7 +29,7 @@ sipariş verir (ad, telefon, adres) ya da o gün nöbetçi kişinin numarasını
 - Kötüye kullanım: ad/telefon/adres zorunlu; aynı IP'den 10 dakikada en çok 3, toplamda 10 dakikada en çok 30 paket.
 
 ## Builder'a kalan (benim kararlarım)
-- Müşteri bilgisi sınırları: ad 2–40, telefon 10–13 rakam, adres 10–300, not 120 karakter.
+- Müşteri bilgisi sınırları: ad 2–40, telefon 10–13 rakam, adres 3–300 (serbest tarif; kullanıcı isteği 2026-12-01), not 120 karakter.
 - Müşterinin ad/telefon/adresi bir sonraki sipariş için yalnızca kendi telefonunda (localStorage) hatırlanır.
 - Günün numarası seçili değilse menüdeki kafe telefonu gösterilir; o da yoksa telefon kutusu çıkmaz.
 - Müşteri sayfası paket durumunu 90 dakikaya kadar seyrek sorar (ilk dk 5 sn → 15 sn → 60 sn).
