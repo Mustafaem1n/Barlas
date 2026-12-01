@@ -1,12 +1,17 @@
-// Masaya özel sipariş sayfası (/masa?t=KOD). Kod yalnızca o masanın QR'ında bulunur.
-// Özellik panelden kapalıysa sayfa yalnızca bilgi gösterir; sunucu da istek kabul etmez.
+// İki sayfa tek kod: masaya özel sipariş (/masa?t=KOD, kod yalnızca o masanın QR'ında) ve
+// paket sipariş (/paket, kapıda nakit ödeme). Özellik panelden kapalıysa sayfa yalnızca bilgi gösterir;
+// sunucu da istek kabul etmez.
 import { el } from './dom.js';
 
-const t = new URLSearchParams(location.search).get('t') || '';
-const CART_KEY = `barlas_cart_${t}`;
-const SENT_KEY = `barlas_sent_${t}`;
+const DELIVERY = document.body.dataset.mode === 'delivery';
+const t = DELIVERY ? '' : new URLSearchParams(location.search).get('t') || '';
+// Paket müşterisi sekmeyi kapatıp dönebilir: sepet ve gönderilenler telefonda kalsın.
+const storage = DELIVERY ? localStorage : sessionStorage;
+const CART_KEY = DELIVERY ? 'barlas_cart_paket' : `barlas_cart_${t}`;
+const SENT_KEY = DELIVERY ? 'barlas_sent_paket' : `barlas_sent_${t}`;
+const CUSTOMER_KEY = 'barlas_customer';
 const POLL_MS = 5000;
-const POLL_FOR_MS = 15 * 60 * 1000;
+const POLL_FOR_MS = (DELIVERY ? 90 : 15) * 60 * 1000;
 const MAX_QTY = 20;
 
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -19,11 +24,23 @@ let sent = load(SENT_KEY, []); // [{ id, text, status, at }]
 const qtyEls = new Map();
 
 function load(key, fallback) {
-  try { return JSON.parse(sessionStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(storage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 function persist() {
-  sessionStorage.setItem(CART_KEY, JSON.stringify(cart));
-  sessionStorage.setItem(SENT_KEY, JSON.stringify(sent));
+  storage.setItem(CART_KEY, JSON.stringify(cart));
+  storage.setItem(SENT_KEY, JSON.stringify(sent));
+}
+
+const CUSTOMER_FIELDS = [['name', 'toName'], ['phone', 'toPhone'], ['address', 'toAddress']];
+function fillCustomer() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(CUSTOMER_KEY)) || {}; } catch { /* yok */ }
+  for (const [key, id] of CUSTOMER_FIELDS) if (!$(id).value) $(id).value = saved[key] || '';
+}
+function readCustomer() {
+  const c = {};
+  for (const [key, id] of CUSTOMER_FIELDS) c[key] = $(id).value.trim();
+  return c;
 }
 
 async function request(method, url, body) {
@@ -89,6 +106,7 @@ function openCart() {
   }));
   $('toCartTotal').textContent = `Toplam: ${money.format(lines.reduce((s, l) => s + l.item.price * l.qty, 0))}`;
   $('toError').textContent = '';
+  if (DELIVERY) fillCustomer();
   $('toCart').showModal();
 }
 
@@ -97,10 +115,23 @@ async function sendOrder() {
   btn.disabled = true;
   $('toError').textContent = '';
   const lines = cartLines();
+  const body = { note: $('toNote').value, lines: lines.map((l) => ({ itemId: l.item.id, qty: l.qty })) };
+  if (DELIVERY) {
+    const customer = readCustomer();
+    const missing = CUSTOMER_FIELDS.find(([key]) => !customer[key]);
+    if (missing) {
+      btn.disabled = false;
+      $(missing[1]).focus();
+      $('toError').textContent = 'Lütfen adınızı, telefonunuzu ve adresinizi yazın';
+      return;
+    }
+    Object.assign(body, { kind: 'delivery', customer });
+  } else {
+    Object.assign(body, { t, kind: 'order' });
+  }
   try {
-    const { id } = await request('POST', '/api/table', {
-      t, kind: 'order', note: $('toNote').value, lines: lines.map((l) => ({ itemId: l.item.id, qty: l.qty })),
-    });
+    const { id } = await request('POST', '/api/table', body);
+    if (DELIVERY) localStorage.setItem(CUSTOMER_KEY, JSON.stringify(readCustomer()));
     sent.unshift({ id, text: lines.map((l) => `${l.qty} × ${l.item.name}`).join(', '), status: 'new', at: Date.now() });
     for (const id2 of Object.keys(cart)) setQty(id2, 0);
     $('toNote').value = '';
@@ -138,7 +169,14 @@ async function call(kind, label, btn) {
 const STATUS = {
   order: { new: 'Siparişiniz alındı, onay bekleniyor…', approved: 'Onaylandı ✓ Hazırlanıyor', rejected: 'Sipariş onaylanmadı, garsona danışın' },
   call: { new: 'Garsona iletildi…', done: 'Garson geliyor ✓' },
+  delivery: {
+    new: 'Siparişiniz alındı, onay bekleniyor…',
+    approved: 'Onaylandı ✓ Hazırlanıyor — ödeme kapıda nakit',
+    rejected: 'Sipariş onaylanmadı, lütfen bizi arayın',
+    delivered: 'Teslim edildi ✓ Afiyet olsun',
+  },
 };
+const statusText = (s) => (s.call ? STATUS.call : DELIVERY ? STATUS.delivery : STATUS.order)[s.status] || '';
 
 function renderSent() {
   const box = $('toSent');
@@ -147,21 +185,27 @@ function renderSent() {
   box.hidden = !recent.length;
   box.replaceChildren(...recent.map((s) => {
     const row = el('div', `to-sent-item ${s.status}`);
-    row.append(el('strong', null, s.text), el('span', null, (s.call ? STATUS.call : STATUS.order)[s.status] || ''));
+    row.append(el('strong', null, s.text), el('span', null, statusText(s)));
     return row;
   }));
 }
 
-// Durum sorma aralığı zamanla seyrelir (veritabanı kotasını korumak için): ilk dakika 5 sn, 5. dakikaya kadar 15 sn, sonra 30 sn.
-const gap = (age) => (age < 60_000 ? 5_000 : age < 300_000 ? 15_000 : 30_000);
+// Durum sorma aralığı zamanla seyrelir (veritabanı kotasını korumak için): ilk dakika 5 sn, 5. dakikaya kadar 15 sn,
+// sonra 30 sn; paket yolda beklerken 15. dakikadan sonra dakikada bir.
+const gap = (age) => (age < 60_000 ? 5_000 : age < 300_000 ? 15_000 : age < 900_000 ? 30_000 : 60_000);
+// Paket onaylandıktan sonra da "teslim edildi"ye kadar sorulur.
+const waitingFor = (s) => s.status === 'new' || (DELIVERY && s.status === 'approved');
+const statusUrl = (id) => (DELIVERY
+  ? `/api/table?d=1&id=${encodeURIComponent(id)}`
+  : `/api/table?t=${encodeURIComponent(t)}&id=${encodeURIComponent(id)}`);
 
 async function pollSent() {
   const now = Date.now();
-  const waiting = sent.filter((s) => s.status === 'new' && now - s.at < POLL_FOR_MS && now - (s.checked || 0) >= gap(now - s.at) - 500);
+  const waiting = sent.filter((s) => waitingFor(s) && now - s.at < POLL_FOR_MS && now - (s.checked || 0) >= gap(now - s.at) - 500);
   for (const s of waiting) {
     s.checked = now;
     try {
-      const { status } = await request('GET', `/api/table?t=${encodeURIComponent(t)}&id=${encodeURIComponent(s.id)}`);
+      const { status } = await request('GET', statusUrl(s.id));
       s.status = status;
     } catch { /* sonraki turda tekrar */ }
   }
@@ -170,10 +214,19 @@ async function pollSent() {
 
 // ---------- sayfa ----------
 
-function render(label, menu) {
-  $('toTable').textContent = label;
-  document.title = `${label} — Barlas`;
+// Paket sayfasının başı: günün numarası (dokununca arar) ve ödeme bilgisi.
+function deliveryTop(phone) {
+  const box = el('section', 'to-phone');
+  if (phone) {
+    const a = el('a', 'btn primary', `📞 Telefonla sipariş: ${phone.phone}`);
+    a.href = `tel:${phone.phone.replace(/[^\d+]/g, '')}`;
+    box.append(a);
+  }
+  box.append(el('p', 'to-pay', 'Ödeme kapıda nakit alınır. Menüden seçip adresinizi yazarak da sipariş verebilirsiniz.'));
+  return box;
+}
 
+function tableCalls() {
   const calls = el('section', 'to-calls');
   const waiter = el('button', 'btn', '🙋 Garson çağır');
   waiter.type = 'button';
@@ -182,6 +235,13 @@ function render(label, menu) {
   bill.type = 'button';
   bill.onclick = () => call('bill', 'Hesap istiyorum', bill);
   calls.append(waiter, bill);
+  return calls;
+}
+
+function render(label, menu, phone) {
+  $('toTable').textContent = label;
+  document.title = DELIVERY ? 'Paket Sipariş — Barlas' : `${label} — Barlas`;
+  const calls = DELIVERY ? deliveryTop(phone) : tableCalls();
 
   const sentBox = el('section', 'to-sent');
   sentBox.id = 'toSent';
@@ -229,7 +289,20 @@ function render(label, menu) {
   updateBar();
 }
 
+async function startDelivery() {
+  try {
+    const info = await request('GET', '/api/table?d=1');
+    if (!info.enabled) return notice('Paket servis şu an kapalı', 'Menümüze göz atabilir, kafemize bekleriz.');
+    const { menu } = await request('GET', '/api/menu');
+    if (!menu) return notice('Menü hazırlanıyor', 'Lütfen biraz sonra tekrar deneyin.');
+    render(menu.cafe?.name || 'Barlas', menu, info.phone);
+  } catch {
+    notice('Bağlantı kurulamadı', 'İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
+  }
+}
+
 async function start() {
+  if (DELIVERY) return startDelivery();
   if (!t) return notice('QR kodu okunamadı', 'Lütfen masanızdaki QR kodu yeniden okutun ya da garsona danışın.');
   try {
     const info = await request('GET', `/api/table?t=${encodeURIComponent(t)}`);
@@ -246,5 +319,7 @@ async function start() {
 $('toCartBtn').onclick = openCart;
 $('toCartClose').onclick = () => $('toCart').close();
 $('toSend').onclick = sendOrder;
+// Müşteri yazmaya başlayınca eski uyarı kalkar.
+$('toCart').addEventListener('input', () => { $('toError').textContent = ''; });
 setInterval(() => { if (document.visibilityState === 'visible') pollSent(); }, POLL_MS);
 start();

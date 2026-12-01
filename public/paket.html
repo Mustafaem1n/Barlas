@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14110f">
+  <meta name="robots" content="noindex">
+  <title>Barlas — Paket Sipariş</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="to-page" data-mode="delivery">
+  <header class="to-head">
+    <img src="/brand/logo-sm.jpg" alt="Barlas" width="56" height="56">
+    <div>
+      <p class="to-kicker">Paket sipariş · kapıda nakit</p>
+      <h1 id="toTable">Barlas</h1>
+    </div>
+    <a class="to-back" href="/">Menü</a>
+  </header>
+
+  <main id="toMain" class="to-main">
+    <p class="to-info">Yükleniyor…</p>
+  </main>
+
+  <div class="to-bar" id="toBar" hidden>
+    <button type="button" class="btn primary to-bar-btn" id="toCartBtn"></button>
+  </div>
+
+  <dialog class="rf-dialog to-dialog" id="toCart" aria-labelledby="toCartTitle">
+    <h2 id="toCartTitle">Siparişiniz</h2>
+    <ul class="to-cart-lines" id="toCartLines"></ul>
+    <p class="to-cart-total" id="toCartTotal"></p>
+    <label class="to-note">
+      <span>Adınız</span>
+      <input type="text" id="toName" maxlength="40" autocomplete="name" required>
+    </label>
+    <label class="to-note">
+      <span>Telefonunuz</span>
+      <input type="tel" id="toPhone" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required>
+    </label>
+    <label class="to-note">
+      <span>Açık adresiniz</span>
+      <textarea id="toAddress" rows="3" maxlength="300" autocomplete="street-address" placeholder="Mahalle, sokak, bina no, daire, tarif" required></textarea>
+    </label>
+    <label class="to-note">
+      <span>Not (isteğe bağlı)</span>
+      <input type="text" id="toNote" maxlength="120" placeholder="Örn. zil bozuk, şekersiz">
+    </label>
+    <p class="to-pay">💵 Ödeme kapıda nakit alınır.</p>
+    <p class="to-error" id="toError" role="alert"></p>
+    <div class="to-dialog-actions">
+      <button type="button" class="btn ghost" id="toCartClose">Vazgeç</button>
+      <button type="button" class="btn primary" id="toSend">Siparişi gönder</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/site/table-order.js"></script>
+</body>
+</html>

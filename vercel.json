@@ -13,6 +13,10 @@
       "destination": "/masa.html"
     },
     {
+      "source": "/paket",
+      "destination": "/paket.html"
+    },
+    {
       "source": "/img/:id",
       "destination": "/api/image?id=:id"
     }

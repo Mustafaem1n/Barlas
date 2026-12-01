@@ -6,6 +6,13 @@ const fmtKurus = (k) => money.format(k / 100);
 const fmtTime = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
 
+// "5 masa kapandı · 2 paket teslim edildi"
+function countText(items) {
+  const paket = items.filter((r) => r.delivery).length;
+  const masa = items.length - paket;
+  return paket ? `${masa} masa kapandı · ${paket} paket teslim edildi` : `${masa} masa kapandı`;
+}
+
 let selected = null; // görünüme geri dönülünce seçili gün korunsun
 let lastToday = null;
 
@@ -26,7 +33,7 @@ export function renderPaidView(container, { today, onBack, onReopen, waitQueue }
       summary.replaceChildren(
         el('span', { class: 'pd-day', text: `${dayFmt.format(new Date(`${data.day}T00:00:00Z`))}${data.day === today ? ' (bugün)' : ''}` }),
         el('strong', { class: 'pd-total', text: fmtKurus(data.total) }),
-        el('span', { class: 'pd-count', text: `${data.items.length} masa kapandı` }),
+        el('span', { class: 'pd-count', text: countText(data.items) }),
       );
       list.replaceChildren(...(data.items.length
         ? data.items.map((r) => el('article', { class: 'panel pd-card' }, [
@@ -36,7 +43,7 @@ export function renderPaidView(container, { today, onBack, onReopen, waitQueue }
           ]),
           el('p', { class: 'pd-time', text: `${fmtTime.format(new Date(r.openedAt))} – ${fmtTime.format(new Date(r.closedAt))}` }),
           el('p', { class: 'pd-lines', text: r.lines.map((l) => `${l.qty} × ${l.name}`).join(', ') }),
-          el('button', {
+          r.delivery ? null : el('button', {
             type: 'button',
             class: 'btn ghost',
             text: 'Geri al',

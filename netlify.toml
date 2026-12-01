@@ -11,3 +11,8 @@
   from = "/masa"
   to = "/masa.html"
   status = 200
+
+[[redirects]]
+  from = "/paket"
+  to = "/paket.html"
+  status = 200

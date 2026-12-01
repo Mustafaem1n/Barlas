@@ -103,11 +103,12 @@ function tablesPanel() {
   ]);
 }
 
-// ---------- Masa özellikleri (boş masa durumu, masadan sipariş) — düğmeye basınca hemen kaydedilir ----------
+// ---------- Ek özellikler (boş masa, masadan sipariş, paket) — düğmeye basınca hemen kaydedilir ----------
 
 const FEATURES = [
   ['freeTables', 'Boş masa durumu', 'Açıkken sitede "Şu an 5 masa boş" yazar (açık adisyonu olmayan masalar boş sayılır).'],
   ['tableOrders', 'Masadan sipariş', 'Açıkken masa QR\'ları çalışır: müşteri menüden seçip sipariş gönderir, garson çağırır, hesap ister. Kapalıyken QR sayfası "Bu hizmet şu an kullanılamıyor" der.'],
+  ['delivery', 'Paket sipariş', 'Açıkken sitede "Paket sipariş" düğmesi çıkar: müşteri menüden seçip adresini yazar ya da aşağıda seçtiğiniz numarayı arar. Ödeme kapıda nakit.'],
 ];
 const featureInputs = {};
 let featuresMsg;
@@ -120,6 +121,7 @@ async function loadFeatures() {
   try {
     const data = await api('GET', '/api/orders?rev=-1');
     setFeatureInputs(data.features);
+    renderPhones(data.phones);
   } catch { /* oturum yoksa giriş ekranı açılır */ }
 }
 
@@ -155,10 +157,92 @@ function featuresPanel() {
     ]);
   });
   return el('section', { class: 'panel' }, [
-    el('h2', { text: 'Masa Özellikleri' }),
+    el('h2', { text: 'Ek Özellikler' }),
     ...rows,
     el('div', { class: 'tables-actions' }, [featuresMsg]),
-    el('p', { class: 'hint', text: 'Bu düğmeler yalnızca bu iki özelliği açıp kapatır; menü sitesi her zaman açık kalır.' }),
+    el('p', { class: 'hint', text: 'Bu düğmeler yalnızca bu özellikleri açıp kapatır; menü sitesi her zaman açık kalır.' }),
+    phonesBlock(),
+  ]);
+}
+
+// ---------- Paket için aranacak numara: kişi listesi + "bugün aranacak" seçimi ----------
+
+const MAX_PEOPLE = 10;
+let phonesList;
+let phonesMsg;
+let phones = { people: [], active: -1 };
+
+function showPhonesMsg(text, kind = '') {
+  phonesMsg.className = `tables-msg ${kind}`.trim();
+  phonesMsg.textContent = text;
+}
+
+function renderPhones(data) {
+  if (data) phones = { people: data.people.map((p) => ({ ...p })), active: data.active };
+  if (!phonesList) return;
+  const rows = phones.people.map((p, i) => el('div', { class: 'phone-row' }, [
+    el('label', { class: 'phone-pick', title: 'Bugün bu numara aranacak' }, [
+      el('input', {
+        type: 'radio',
+        name: 'todayPhone',
+        checked: phones.active === i,
+        onchange: () => { phones.active = i; savePhones(`Bugün ${p.name || 'bu kişi'} aranacak ✓`); },
+      }),
+      el('span', { text: 'Bugün' }),
+    ]),
+    el('input', { type: 'text', value: p.name, placeholder: 'Ad', maxLength: 30, 'aria-label': 'Ad', oninput: (e) => { p.name = e.target.value; } }),
+    el('input', { type: 'tel', value: p.phone, placeholder: '05xx xxx xx xx', maxLength: 20, 'aria-label': 'Telefon', oninput: (e) => { p.phone = e.target.value; } }),
+    el('button', {
+      type: 'button',
+      class: 'icon-btn',
+      text: '✕',
+      title: 'Kişiyi sil',
+      'aria-label': 'Kişiyi sil',
+      onclick: () => {
+        phones.people.splice(i, 1);
+        if (phones.active === i) phones.active = -1;
+        else if (phones.active > i) phones.active -= 1;
+        renderPhones();
+      },
+    }),
+  ]));
+  phonesList.replaceChildren(...(rows.length ? rows : [el('p', { class: 'hint', text: 'Henüz kişi yok. "+ Kişi ekle" ile ekleyin.' })]));
+}
+
+async function savePhones(okText = 'Kaydedildi ✓') {
+  showPhonesMsg('Kaydediliyor…');
+  try {
+    const data = await api('POST', '/api/orders', { action: 'phones', ...phones });
+    const dropped = phones.people.length - data.phones.people.length;
+    renderPhones(data.phones);
+    if (dropped) showPhonesMsg(`${dropped} kişi kaydedilmedi: ad ve geçerli telefon (en az 10 rakam) gerekli`, 'error');
+    else showPhonesMsg(data.phones.active < 0 && data.phones.people.length ? 'Kaydedildi — bugün aranacak kişiyi seçin' : okText, 'ok');
+  } catch (err) {
+    showPhonesMsg(err.message === 'unauthorized' ? '' : err.message, 'error');
+  }
+}
+
+function phonesBlock() {
+  phonesList = el('div', { class: 'phone-list' });
+  phonesMsg = el('span', { class: 'tables-msg', role: 'status' });
+  const add = el('button', {
+    type: 'button',
+    class: 'btn',
+    text: '+ Kişi ekle',
+    onclick: () => {
+      if (phones.people.length >= MAX_PEOPLE) return showPhonesMsg(`En fazla ${MAX_PEOPLE} kişi eklenebilir`, 'error');
+      phones.people.push({ name: '', phone: '' });
+      renderPhones();
+      phonesList.querySelector('.phone-row:last-child input[type="text"]')?.focus();
+    },
+  });
+  const save = el('button', { type: 'button', class: 'btn primary', text: 'Numaraları kaydet', onclick: () => savePhones() });
+  renderPhones();
+  return el('div', { class: 'qr-block' }, [
+    el('h3', { text: 'Paket için aranacak numara' }),
+    el('p', { class: 'hint', text: 'Kişileri bir kez kaydedin. Her gün o gün duran kişinin yanındaki "Bugün"e dokunmanız yeterli; paket sayfasında bu numara görünür. Seçili kişi yoksa kafe telefonu görünür.' }),
+    phonesList,
+    el('div', { class: 'tables-actions' }, [add, save, phonesMsg]),
   ]);
 }
 

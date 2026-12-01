@@ -123,8 +123,8 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
 - **Ara** düğmesiyle telefondan doğrudan arayabilirsin. Aradıktan sonra **Arandı olarak işaretle**.
 - Talepler sen silene kadar saklanır. Formdaki KVKK metninde görünen işletme adını **Ayarlar**'dan değiştirebilirsin.
 
-### Boş masa durumu ve masadan sipariş
-- İkisi de **Ayarlar → Masa Özellikleri**'nden ayrı ayrı açılıp kapanır (başta kapalı). Düğmeye basınca hemen
+### Boş masa durumu, masadan sipariş ve paket sipariş
+- Üçü de **Ayarlar → Ek Özellikler**'den ayrı ayrı açılıp kapanır (başta kapalı). Düğmeye basınca hemen
   kaydedilir. Menü sitesi bu düğmelerden hiç etkilenmez, her zaman açıktır.
 - **Boş masa durumu** açıkken sitenin başında "Şu an 5 masa boş" yazar. Açık adisyonu olmayan masa boş sayılır,
   bu yüzden müşteri oturunca masanın hesabını hemen aç.
@@ -140,6 +140,19 @@ Menü anında güncellenir. Her kayıtta bir önceki menü yedek olarak saklanı
   tıkla ya da **🔔 Sesli uyarıyı aç**'a bas (tarayıcılar sesi ancak sayfaya dokunulunca açar).
 - Siparişte **Onayla — hesaba ekle** → ürünler o masanın adisyonuna eklenir. **Reddet** → eklenmez,
   müşterinin ekranında "onaylanmadı, garsona danışın" yazar. Çağrılarda **Tamam, ilgilenildi**.
+
+### Paket sipariş (kapıda nakit)
+- **Ayarlar → Ek Özellikler → Paket sipariş** açıkken sitenin başında **🛵 Paket sipariş** düğmesi çıkar (`/paket`).
+  Müşteri menüden seçer, adını, telefonunu ve açık adresini yazıp gönderir. Ödeme kapıda nakit alınır.
+- Sayfanın başında **📞 Telefonla sipariş** düğmesi o günün numarasını arar. Numaralar **Ayarlar → Paket için aranacak
+  numara**'da: kişileri bir kez ekleyip **Numaraları kaydet**, her gün o gün duran kişinin yanındaki **Bugün**'e dokun
+  (hemen kaydedilir). Seçili kişi yoksa kafe telefonu görünür.
+- Paket, **Siparişler** sekmesine sesli uyarıyla düşer: adres ve müşteri telefonu (dokununca arar) görünür.
+  **Onayla** → "Yoldaki paketler"e geçer (adisyona eklenmez). Kurye dönünce **Teslim edildi — para alındı** →
+  sipariş o günün **Ödenenler** listesine "Paket — Ad" olarak yazılır, günün toplamına girer (geri alınamaz).
+  **Reddet** → müşterinin ekranında "onaylanmadı, lütfen bizi arayın" yazar.
+- Sahte siparişe karşı aynı bağlantıdan 10 dakikada en çok 3, toplamda 30 paket kabul edilir.
+  Şüpheli siparişte müşteriyi arayıp doğrulayın.
 
 ## Şifre değiştirme
 
