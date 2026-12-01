@@ -147,3 +147,84 @@ test('bozuk JSON 400, desteklenmeyen yöntem 405', async () => {
   assert.equal(res.status, 400);
   assert.equal((await handler(new Request('http://x/api/table', { method: 'DELETE' }), {})).status, 405);
 });
+
+// ---------- paket sipariş ----------
+
+const CUSTOMER = { name: 'Ali Veli', phone: '0532 111 22 33', address: 'Cumhuriyet Mah. Gül Sok. No 3' };
+const postFrom = (ip, body) => handler(new Request('http://x/api/table', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+}), { ip });
+const delivery = (ip = '2.2.2.2', extra = {}) => postFrom(ip, {
+  kind: 'delivery', lines: [{ itemId: 'cay', qty: 2, price: 1 }], note: 'zil bozuk', customer: CUSTOMER, ...extra,
+});
+const deliveryOn = (fake) => seed(fake, { features: { freeTables: false, tableOrders: false, delivery: true } });
+
+test('paket kapalı: GET ?d=1 enabled false, POST 403 ve kayıt yok', async () => {
+  const { fake } = setup();
+  await seed(fake);
+  assert.deepEqual(await (await get('?d=1')).json(), { enabled: false });
+  const res = await delivery();
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error, 'Paket servis şu an kapalı');
+  assert.equal(fake._keys().filter((k) => k.startsWith('orders/')).length, 0);
+});
+
+test('paket açık: günün numarası; seçili yoksa kafe telefonu; o da yoksa null', async () => {
+  const { fake } = setup();
+  await deliveryOn(fake);
+  assert.deepEqual(await (await get('?d=1')).json(), { enabled: true, phone: null });
+  await fake.setJSON('menu', { ...menu, cafe: { phone: '0312 000 00 00' } });
+  assert.deepEqual(await (await get('?d=1')).json(), { enabled: true, phone: { name: '', phone: '0312 000 00 00' } });
+  await fake.setJSON('delivery/phones', { people: [{ name: 'Ahmet', phone: '0532 999 88 77' }], active: 0 });
+  assert.deepEqual(await (await get('?d=1')).json(), { enabled: true, phone: { name: 'Ahmet', phone: '0532 999 88 77' } });
+});
+
+test('paket POST → 201; sunucu fiyatı, müşteri, etiket', async () => {
+  const { fake } = setup();
+  await deliveryOn(fake);
+  const res = await delivery();
+  assert.equal(res.status, 201);
+  const rec = await fake.get(`orders/${(await res.json()).id}`, { type: 'json' });
+  assert.equal(rec.kind, 'delivery');
+  assert.equal(rec.table, 'paket');
+  assert.equal(rec.label, 'Paket — Ali Veli');
+  assert.equal(rec.total, 3000);
+  assert.equal(rec.note, 'zil bozuk');
+  assert.deepEqual(rec.customer, { name: 'Ali Veli', phone: '05321112233', address: 'Cumhuriyet Mah. Gül Sok. No 3' });
+});
+
+test('paket: eksik adres 400, boş sepet 400, menü yoksa 409', async () => {
+  const { fake } = setup();
+  await deliveryOn(fake);
+  const a = await delivery('2.2.2.2', { customer: { ...CUSTOMER, address: 'yok' } });
+  assert.equal(a.status, 400);
+  assert.match((await a.json()).error, /adres/);
+  assert.equal((await delivery('2.2.2.2', { lines: [] })).status, 400);
+  await fake.delete('menu');
+  assert.equal((await delivery()).status, 409);
+});
+
+test('paket durumu: yalnızca paket kimliğiyle; masa kodu paket durumunu, paket ucu masa isteğini göremez', async () => {
+  const { fake } = setup();
+  await seed(fake, { features: { freeTables: false, tableOrders: true, delivery: true } });
+  const { id } = await (await delivery()).json();
+  assert.deepEqual(await (await get(`?d=1&id=${id}`)).json(), { status: 'new' });
+  assert.equal((await get(`?t=${T4}&id=${id}`)).status, 404);
+  const masa = await (await order()).json();
+  assert.equal((await get(`?d=1&id=${masa.id}`)).status, 404);
+  assert.equal((await get('?d=1&id=../x')).status, 404);
+});
+
+test('paket: aynı IP 10 dakikada 4. istek 429; genel sınır 30', async () => {
+  at('2026-12-01T18:00:00Z');
+  const { fake } = setup();
+  await deliveryOn(fake);
+  for (let i = 0; i < 3; i++) assert.equal((await delivery('3.3.3.3')).status, 201);
+  const res = await delivery('3.3.3.3');
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).error, 'Çok fazla sipariş gönderildi, lütfen bizi arayın');
+  for (let i = 0; i < 27; i++) assert.equal((await delivery(`9.9.9.${i}`)).status, 201);
+  assert.equal((await delivery('8.8.8.8')).status, 429);
+  at('2026-12-01T18:10:01Z');
+  assert.equal((await delivery('3.3.3.3')).status, 201);
+});
