@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   kurus, tableIds, tableLabel, lineKey, addItem, changeQty, removeLine, mergeLines,
-  moveTable, tableTotal, restoreLines, normalizeSettings, repriceOne, lineName,
+  moveTable, tableTotal, restoreLines, normalizeSettings, repriceOne, lineName, groupLines,
 } from '../public/shared/tabs-logic.mjs';
 
 const cay = { id: 'cay', name: 'Çay', price: 30 };
@@ -153,4 +153,26 @@ test('repriceOne: 0 olabilir, altı ve bilinmeyen satır hata', () => {
   assert.equal(o['s-1'].lines[0].price, 0);
   assert.throws(() => repriceOne(o, 's-1', 'su@0', -10), /0/);
   assert.throws(() => repriceOne(o, 's-1', 'yok@1', 10), /satır/);
+});
+
+test('repriceOne: birden çok adet tek seferde, 10\'un katı fark; adet satırdakinden fazla olamaz', () => {
+  let o = {};
+  for (let i = 0; i < 3; i++) o = addItem(o, 's-1', waffle, 1, T0);
+  o = repriceOne(o, 's-1', 'waffle@27000', 30, 2);
+  assert.deepEqual(o['s-1'].lines.map((l) => [lineName(l), l.price, l.qty]), [['Waffle', 270, 1], ['Waffle (+30)', 300, 2]]);
+  o = repriceOne(o, 's-1', 'waffle@30000', -30, 2);
+  assert.deepEqual(o['s-1'].lines.map((l) => [l.price, l.qty]), [[270, 3]]);
+  assert.throws(() => repriceOne(o, 's-1', 'waffle@27000', 10, 4), /adet/);
+  assert.throws(() => repriceOne(o, 's-1', 'waffle@27000', 10, 0), /adet/);
+});
+
+test('groupLines: aynı ürünün satırları ilk göründüğü yerde alt alta, menü fiyatı önce', () => {
+  const lines = [
+    { key: 'w@30000', itemId: 'w', price: 300, base: 270, qty: 1 },
+    { key: 'cay@3000', itemId: 'cay', price: 30, qty: 2 },
+    { key: 'w@27000', itemId: 'w', price: 270, qty: 1 },
+    { key: 'w@28000', itemId: 'w', price: 280, base: 270, qty: 1 },
+  ];
+  assert.deepEqual(groupLines(lines).map((l) => l.key), ['w@27000', 'w@28000', 'w@30000', 'cay@3000']);
+  assert.equal(lines[0].key, 'w@30000');
 });

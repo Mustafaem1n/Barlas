@@ -77,10 +77,11 @@ async function applyOp(st, body) {
     }
     case 'price': {
       checkTable(settings, body.table);
-      if (body.delta !== 10 && body.delta !== -10) throw new HttpError(400, 'Geçersiz fiyat değişikliği');
+      const { delta, count = 1 } = body;
+      if (!Number.isInteger(delta) || !delta || delta % 10) throw new HttpError(400, 'Geçersiz fiyat değişikliği');
       checkLine(open, body.table, body.key);
       try {
-        return { open: repriceOne(open, body.table, body.key, body.delta) };
+        return { open: repriceOne(open, body.table, body.key, delta, count) };
       } catch (err) {
         throw new HttpError(400, err.message);
       }

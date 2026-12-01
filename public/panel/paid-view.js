@@ -1,6 +1,6 @@
 // Ödenenler: seçilen iş gününde kapanan masalar, günün toplamı, geri al.
 import { api, el, setStatus } from './core.js';
-import { lineName } from '../shared/tabs-logic.mjs';
+import { lineName, groupLines } from '../shared/tabs-logic.mjs';
 
 const money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const fmtKurus = (k) => money.format(k / 100);
@@ -43,7 +43,7 @@ export function renderPaidView(container, { today, onBack, onReopen, waitQueue }
             el('strong', { text: fmtKurus(r.total) }),
           ]),
           el('p', { class: 'pd-time', text: `${fmtTime.format(new Date(r.openedAt))} – ${fmtTime.format(new Date(r.closedAt))}` }),
-          el('p', { class: 'pd-lines', text: r.lines.map((l) => `${l.qty} × ${lineName(l)}`).join(', ') }),
+          el('p', { class: 'pd-lines', text: groupLines(r.lines).map((l) => `${l.qty} × ${lineName(l)}`).join(', ') }),
           r.delivery ? null : el('button', {
             type: 'button',
             class: 'btn ghost',

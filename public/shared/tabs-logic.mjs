@@ -68,30 +68,40 @@ export function removeLine(open, tableId, key) {
 
 export const PRICE_MAX = 100000;
 
-// Tek bir adedin fiyatını delta TL değiştirir: adet satırdan ayrılır, yeni fiyatlı satıra eklenir.
+// `count` adedin fiyatını delta TL değiştirir: adetler satırdan ayrılır, yeni fiyatlı satıra eklenir.
 // Menü fiyatı `base` alanında taşınır (yalnızca fiyat farklıyken); menü fiyatına dönünce normal satırla birleşir.
-export function repriceOne(open, tableId, key, delta) {
+export function repriceOne(open, tableId, key, delta, count = 1) {
   const o = clone(open);
   const table = o[tableId];
   const line = table && table.lines.find((l) => l.key === key);
   if (!line) throw new Error('Bu satır artık yok');
+  if (!Number.isInteger(count) || count < 1 || count > line.qty) throw new Error('Geçersiz adet');
   const base = line.base ?? line.price;
   const price = (kurus(line.price) + kurus(delta)) / 100;
   if (price < 0) throw new Error('Fiyat 0 ₺\'nin altına inemez');
   if (price > PRICE_MAX) throw new Error('Fiyat çok yüksek');
+  const idx = table.lines.findIndex((l) => l.key === key);
   table.lines = table.lines
-    .map((l) => (l.key === key ? { ...l, qty: l.qty - 1 } : l))
+    .map((l) => (l.key === key ? { ...l, qty: l.qty - count } : l))
     .filter((l) => l.qty > 0);
-  const moved = { key: lineKey(line.itemId, kurus(price)), itemId: line.itemId, name: line.name, price, qty: 1 };
+  const moved = { key: lineKey(line.itemId, kurus(price)), itemId: line.itemId, name: line.name, price, qty: count };
   if (kurus(price) !== kurus(base)) moved.base = base;
-  // Satır yerinde kalsın: tek adetlik satır değişince aynı sıraya, bölününce hemen altına girer.
   const at = table.lines.findIndex((l) => l.key === moved.key);
-  if (at >= 0) table.lines[at] = { ...table.lines[at], qty: table.lines[at].qty + 1 };
-  else {
-    const idx = open[tableId].lines.findIndex((l) => l.key === key);
-    table.lines.splice(line.qty > 1 ? idx + 1 : idx, 0, moved);
-  }
+  if (at >= 0) table.lines[at] = { ...table.lines[at], qty: table.lines[at].qty + count };
+  else table.lines.splice(count < line.qty ? idx + 1 : idx, 0, moved);
   return o;
+}
+
+// Ekranda aynı ürünün satırları alt alta: ürün ilk göründüğü yerde, içinde menü fiyatlı satır önce, sonra fiyata göre.
+export function groupLines(lines) {
+  const order = [];
+  const groups = new Map();
+  for (const l of lines || []) {
+    if (!groups.has(l.itemId)) { groups.set(l.itemId, []); order.push(l.itemId); }
+    groups.get(l.itemId).push(l);
+  }
+  const rank = (l) => (l.base == null ? -1 : kurus(l.price));
+  return order.flatMap((id) => groups.get(id).slice().sort((x, y) => rank(x) - rank(y)));
 }
 
 // Ekranda gösterilecek satır adı: menü fiyatından farklıysa farkı ekler ("Waffle (+30)").

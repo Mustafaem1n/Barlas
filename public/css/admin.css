@@ -447,13 +447,25 @@ body.admin {
 .ad-line-sum { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .ad-line-actions { grid-column: 1 / -1; display: flex; gap: 6px; }
 .ad-line-actions .icon-btn { width: 44px; height: 40px; font-size: 18px; }
-.ad-price { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.ad-price-unit { min-width: 64px; text-align: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ad-price-btn {
   height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border);
   background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
+.ad-line-actions .ad-price-btn { margin-left: auto; }
 .ad-price-btn:disabled { opacity: .4; cursor: default; }
+.ad-price-dialog {
+  width: min(380px, 92vw); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: inherit;
+}
+.ad-price-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.ad-price-dialog h3 { margin: 0 0 14px; font-family: var(--display); }
+.apd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.apd-step { display: flex; align-items: center; gap: 8px; }
+.apd-step .icon-btn { width: 44px; height: 40px; font-size: 18px; }
+.apd-value { min-width: 70px; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+.apd-note { margin: 0; text-align: right; }
+.apd-sum { margin: 14px 0; font-weight: 600; }
+.apd-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .ad-empty { padding: 16px 0; margin: 0; }
 .ad-total {
   display: flex;

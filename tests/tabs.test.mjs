@@ -210,3 +210,15 @@ test('price: tek adedin fiyatı 10 TL adımlarla değişir; geçersiz adım ve 0
   assert.equal((await op(auth, { op: 'price', table: 's-1', key: lineKey('cay', 0), delta: -10 })).status, 400);
   assert.equal((await op(auth, { op: 'price', table: 's-1', key: 'cay@9999', delta: 10 })).status, 409);
 });
+
+test('price: count ile birden çok adet; fark 10\'un katı olmalı; count geçersizse 400', async () => {
+  const { auth } = await ready();
+  for (let i = 0; i < 3; i++) await op(auth, { op: 'add', table: 's-1', itemId: 'kahve' });
+  let r = await op(auth, { op: 'price', table: 's-1', key: lineKey('kahve', 9000), delta: 30, count: 2 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.open['s-1'].lines.map((l) => [l.price, l.qty]), [[90, 1], [120, 2]]);
+  assert.equal((await op(auth, { op: 'price', table: 's-1', key: lineKey('kahve', 9000), delta: 15 })).status, 400);
+  assert.equal((await op(auth, { op: 'price', table: 's-1', key: lineKey('kahve', 9000), delta: 0 })).status, 400);
+  assert.equal((await op(auth, { op: 'price', table: 's-1', key: lineKey('kahve', 9000), delta: 10, count: 2 })).status, 400);
+  assert.equal((await op(auth, { op: 'price', table: 's-1', key: lineKey('kahve', 9000), delta: 10, count: 1.5 })).status, 400);
+});

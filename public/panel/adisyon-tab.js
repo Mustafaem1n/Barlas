@@ -6,7 +6,7 @@ import { fold, matches } from '../shared/search.mjs';
 import { createQueue } from '../shared/queue.mjs';
 import {
   addItem, changeQty, removeLine, moveTable, tableTotal, tableIds, tableLabel, businessDayOf, openTablesSummary,
-  repriceOne, lineName,
+  repriceOne, lineName, groupLines, PRICE_MAX,
 } from '../shared/tabs-logic.mjs';
 import { renderPaidView } from './paid-view.js';
 import { renderPlanView, renderPlanEditor } from './floorplan-view.js';
@@ -118,7 +118,7 @@ function display() {
         const item = productIndex.get(op.itemId);
         if (item) open = addItem(open, op.table, item, 1, new Date().toISOString());
       } else if (op.op === 'qty') open = changeQty(open, op.table, op.key, op.delta);
-      else if (op.op === 'price') open = repriceOne(open, op.table, op.key, op.delta);
+      else if (op.op === 'price') open = repriceOne(open, op.table, op.key, op.delta, op.count || 1);
       else if (op.op === 'remove') open = removeLine(open, op.table, op.key);
       else if (op.op === 'move') open = moveTable(open, op.from, op.to);
       else if (op.op === 'pay') { open = { ...open }; delete open[op.table]; }
@@ -457,20 +457,84 @@ function lineRow(line) {
           push({ op: 'remove', table: current, key: line.key });
         },
       }),
-      el('div', { class: 'ad-price', title: 'Bir adedin fiyatını 10 ₺ değiştirir' }, [
-        el('button', {
-          type: 'button',
-          class: 'ad-price-btn',
-          text: '−10 ₺',
-          disabled: line.price < 10,
-          'aria-label': `Bir ${name} fiyatını 10 lira azalt`,
-          onclick: () => price(-10),
-        }),
-        el('span', { class: 'ad-price-unit', text: money.format(line.price) }),
-        el('button', { type: 'button', class: 'ad-price-btn', text: '+10 ₺', 'aria-label': `Bir ${name} fiyatını 10 lira artır`, onclick: () => price(10) }),
-      ]),
+      el('button', {
+        type: 'button',
+        class: 'ad-price-btn',
+        text: 'Fiyat',
+        'aria-label': `${name} fiyatını değiştir`,
+        onclick: () => openPriceDialog(line),
+      }),
     ]),
   ]);
+}
+
+// Fiyat penceresi: ±10 ₺ ve adet seçimi yalnızca pencerede değişir; "Uygula" tek işlem olarak gönderir.
+function openPriceDialog(line) {
+  const tableId = current;
+  const name = lineName(line);
+  const base = line.base ?? line.price;
+  let steps = 0;
+  let count = 1;
+  const priceOf = () => line.price + steps * 10;
+  const diffText = (p) => {
+    const d = p - base;
+    return d ? `menü fiyatı ${money.format(base)}, ${d > 0 ? '+' : '−'}${money.format(Math.abs(d))}` : 'menü fiyatı';
+  };
+
+  const priceVal = el('strong', { class: 'apd-value' });
+  const priceNote = el('p', { class: 'hint apd-note' });
+  const countVal = el('strong', { class: 'apd-value' });
+  const sumNote = el('p', { class: 'apd-sum' });
+  const minus = el('button', { type: 'button', class: 'ad-price-btn', text: '−10 ₺', 'aria-label': 'Fiyatı 10 lira azalt', onclick: () => { steps -= 1; update(); } });
+  const plus = el('button', { type: 'button', class: 'ad-price-btn', text: '+10 ₺', 'aria-label': 'Fiyatı 10 lira artır', onclick: () => { steps += 1; update(); } });
+  const cMinus = el('button', { type: 'button', class: 'icon-btn', text: '−', 'aria-label': 'Bir adet az', onclick: () => { count -= 1; update(); } });
+  const cPlus = el('button', { type: 'button', class: 'icon-btn', text: '+', 'aria-label': 'Bir adet fazla', onclick: () => { count += 1; update(); } });
+  const apply = el('button', { type: 'button', class: 'btn primary', text: 'Uygula' });
+
+  function update() {
+    const p = priceOf();
+    priceVal.textContent = money.format(p);
+    priceNote.textContent = diffText(p);
+    countVal.textContent = `${count}`;
+    minus.disabled = p - 10 < 0;
+    plus.disabled = p + 10 > PRICE_MAX;
+    cMinus.disabled = count <= 1;
+    cPlus.disabled = count >= line.qty;
+    apply.disabled = steps === 0;
+    const d = steps * 10 * count;
+    sumNote.textContent = steps ? `Masa toplamı ${d > 0 ? '+' : '−'}${money.format(Math.abs(d))} değişir` : 'Fiyatı değiştirmek için −10 / +10 kullanın';
+  }
+
+  const dlg = el('dialog', { class: 'ad-price-dialog', 'aria-label': `${name} fiyatı` }, [
+    el('h3', { text: `${line.name} fiyatı` }),
+    line.qty > 1 ? el('div', { class: 'apd-row' }, [
+      el('span', { text: `Kaç adede? (masada ${line.qty})` }),
+      el('div', { class: 'apd-step' }, [cMinus, countVal, cPlus]),
+    ]) : null,
+    el('div', { class: 'apd-row' }, [
+      el('span', { text: 'Yeni fiyat' }),
+      el('div', { class: 'apd-step' }, [minus, priceVal, plus]),
+    ]),
+    priceNote,
+    sumNote,
+    el('div', { class: 'apd-actions' }, [
+      el('button', { type: 'button', class: 'btn ghost', text: 'Vazgeç', onclick: () => dlg.close() }),
+      apply,
+    ]),
+  ]);
+  apply.addEventListener('click', () => {
+    const now = display()[tableId]?.lines.find((l) => l.key === line.key);
+    if (!now || now.qty < count) {
+      toast('Bu satır değişti, lütfen yeniden deneyin');
+    } else if (steps) {
+      push({ op: 'price', table: tableId, key: line.key, delta: steps * 10, count });
+    }
+    dlg.close();
+  });
+  dlg.addEventListener('close', () => dlg.remove());
+  update();
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 function buildPicker() {
@@ -540,7 +604,7 @@ function renderTableLines() {
   const table = display()[current];
   const lines = table ? table.lines : [];
   linesBox.replaceChildren(...(lines.length
-    ? lines.map(lineRow)
+    ? groupLines(lines).map(lineRow)
     : [el('p', { class: 'hint ad-empty', text: 'Bu masa boş. Aşağıdan ürün ekleyin.' })]));
   totalBox.replaceChildren(
     el('span', { text: 'Toplam' }),
@@ -581,7 +645,7 @@ function renderClose() {
   body.replaceChildren(
     el('div', { class: 'ad-closebox panel' }, [
       el('h2', { class: 'ad-title', text: `${tableLabel(current)} — Hesap` }),
-      el('div', { class: 'ad-close-lines' }, table.lines.map((l) => el('div', { class: 'ad-close-line' }, [
+      el('div', { class: 'ad-close-lines' }, groupLines(table.lines).map((l) => el('div', { class: 'ad-close-line' }, [
         el('span', { text: `${l.qty} × ${lineName(l)}` }),
         el('span', { text: fmtKurus(Math.round(l.price * 100) * l.qty) }),
       ]))),
