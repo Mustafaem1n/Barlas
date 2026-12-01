@@ -183,3 +183,16 @@ test('qty/remove bilinmeyen satır → 409', async () => {
   assert.equal((await op(auth, { op: 'qty', table: 's-1', key: 'cay@9999', delta: 1 })).status, 409);
   assert.equal((await op(auth, { op: 'remove', table: 's-1', key: 'yok@1' })).status, 409);
 });
+
+test('reopen: paket kaydı bir masaya geri açılamaz', async () => {
+  const { fake, auth } = await ready();
+  const id = '20261204210000-abcdef';
+  await fake.setJSON(`tabs/paid/2026-12-04/${id}`, {
+    id, table: 'paket', label: 'Paket — Ali', delivery: true, day: '2026-12-04', lines: [], total: 0,
+    openedAt: '2026-12-04T18:00:00.000Z', closedAt: '2026-12-04T18:30:00.000Z',
+  });
+  const r = await op(auth, { op: 'reopen', day: '2026-12-04', id });
+  assert.equal(r.status, 400);
+  assert.equal(r.data.error, 'Paket siparişi geri alınamaz');
+  assert.ok(await fake.get(`tabs/paid/2026-12-04/${id}`, { type: 'json' }));
+});

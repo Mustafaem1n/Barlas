@@ -115,6 +115,7 @@ async function applyOp(st, body) {
       const key = `tabs/paid/${body.day}/${body.id}`;
       const record = await st.get(key, { type: 'json' });
       if (!record) throw new HttpError(404, 'Kayıt bulunamadı');
+      if (record.delivery) throw new HttpError(400, 'Paket siparişi geri alınamaz');
       const next = restoreLines(open, record.table, record.lines, record.openedAt);
       await st.setJSON(OPEN, next);
       await st.delete(key);

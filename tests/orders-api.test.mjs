@@ -180,3 +180,95 @@ test('onay yarıda kaldıysa (durum yazılamadı) tekrar denemede ürün ikinci 
   assert.equal(await fake.get('tabs/open', { type: 'json' }), null);
   assert.equal((await fake.get(`orders/${rec.id}`, { type: 'json' })).status, 'approved');
 });
+
+// ---------- paket sipariş ----------
+
+const CUST = { name: 'Ali', phone: '05321112233', address: 'Cumhuriyet Mah. No 3' };
+const newDelivery = (fake) => createRequest(fake, {
+  table: 'paket', label: 'Paket — Ali', kind: 'delivery', lines: [CAY], note: '', total: 3000, customer: CUST,
+});
+
+test('paket: onay adisyona dokunmaz; teslim Ödenenler\'e yazar, durum delivered', async () => {
+  at('2026-12-01T18:00:00Z');
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  assert.equal((await act(auth, { action: 'deliver', id: rec.id })).status, 409); // önce onay
+  const a = await act(auth, { action: 'approve', id: rec.id });
+  assert.equal(a.status, 200);
+  assert.equal(a.data.item.status, 'approved');
+  assert.equal(await fake.get('tabs/open', { type: 'json' }), null);
+  at('2026-12-01T18:40:00Z');
+  const d = await act(auth, { action: 'deliver', id: rec.id });
+  assert.equal(d.status, 200);
+  assert.equal(d.data.item.status, 'delivered');
+  const paid = await fake.get(`tabs/paid/2026-12-01/${rec.id}`, { type: 'json' });
+  assert.equal(paid.label, 'Paket — Ali');
+  assert.equal(paid.table, 'paket');
+  assert.equal(paid.delivery, true);
+  assert.equal(paid.total, 3000);
+  assert.equal(paid.closedAt, '2026-12-01T18:40:00.000Z');
+  assert.deepEqual(paid.lines.map((l) => [l.qty, l.name]), [[2, 'Çay']]);
+  assert.equal((await act(auth, { action: 'deliver', id: rec.id })).status, 409);
+});
+
+test('paket: iki cihazdan aynı anda teslim → Ödenenler\'de tek kayıt', async () => {
+  at('2026-12-01T18:00:00Z');
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  await act(auth, { action: 'approve', id: rec.id });
+  const rs = await Promise.all([act(auth, { action: 'deliver', id: rec.id }), act(auth, { action: 'deliver', id: rec.id })]);
+  assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(fake._keys().filter((k) => k.startsWith('tabs/paid/')).length, 1);
+});
+
+test('paket: reddedilebilir, done ile kapatılamaz; masa siparişi teslim edilemez', async () => {
+  const { fake, auth } = setup();
+  const masa = await seed(fake);
+  const rec = await newDelivery(fake);
+  assert.equal((await act(auth, { action: 'done', id: rec.id })).status, 400);
+  assert.equal((await act(auth, { action: 'reject', id: rec.id })).data.item.status, 'rejected');
+  await act(auth, { action: 'approve', id: masa.id });
+  assert.equal((await act(auth, { action: 'deliver', id: masa.id })).status, 400);
+});
+
+test('paket: onaylanmış ama teslim edilmemiş paket 24 saat temizliğinde silinmez', async () => {
+  at('2026-12-01T18:00:00Z');
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  await act(auth, { action: 'approve', id: rec.id });
+  at('2026-12-02T18:00:01Z');
+  const fresher = { Authorization: `Bearer ${createToken('test')}` };
+  const data = await (await call(fresher, 'GET', { query: '?rev=0' })).json();
+  assert.ok(data.items.some((i) => i.id === rec.id));
+});
+
+test('phones: kaydedilir, normalize edilir, GET tam yanıtta döner', async () => {
+  const { fake, auth } = setup();
+  const r = await act(auth, { action: 'phones', people: [{ name: 'Ahmet', phone: '0532 111 22 33' }, { name: '', phone: 'x' }], active: 0 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.phones, { people: [{ name: 'Ahmet', phone: '0532 111 22 33' }], active: 0 });
+  assert.deepEqual(await fake.get('delivery/phones', { type: 'json' }), r.data.phones);
+  const full = await (await call(auth, 'GET', { query: '?rev=0' })).json();
+  assert.deepEqual(full.phones, r.data.phones);
+});
+
+test('features: paket anahtarı kaydedilir', async () => {
+  const { auth } = setup();
+  const r = await act(auth, { action: 'features', delivery: true });
+  assert.deepEqual(r.data.features, { freeTables: false, tableOrders: false, delivery: true });
+});
+
+test('paket: teslim yarıda kaldıysa tekrar denemede tamamlanır, tek kayıt', async () => {
+  at('2026-12-01T18:00:00Z');
+  const { fake, auth } = setup();
+  await seed(fake);
+  const rec = await newDelivery(fake);
+  await act(auth, { action: 'approve', id: rec.id });
+  await fake.setJSON(`orderdeliver/${rec.id}`, 'deliver'); // önceki deneme sahiplendi, yazamadan koptu
+  assert.equal((await act(auth, { action: 'deliver', id: rec.id })).status, 409);
+  assert.equal((await fake.get(`orders/${rec.id}`, { type: 'json' })).status, 'delivered');
+  assert.equal(fake._keys().filter((k) => k.startsWith('tabs/paid/')).length, 1);
+});

@@ -1,7 +1,10 @@
 import { store } from '../lib/store.mjs';
 import { json, isAuthed } from '../lib/auth.mjs';
 import { addItem, normalizeSettings, tableIds, tableLabel } from '../../public/shared/tabs-logic.mjs';
-import { normalizeFeatures, newToken, listIds, bumpRev, setIfAbsent, ID_RE } from '../lib/orders.mjs';
+import { businessDay } from '../lib/time.mjs';
+import {
+  normalizeFeatures, newToken, listIds, bumpRev, setIfAbsent, ID_RE, normalizePhones,
+} from '../lib/orders.mjs';
 
 const KEEP_MS = 24 * 60 * 60 * 1000;
 
@@ -15,6 +18,9 @@ class HttpError extends Error {
 const getRev = async (st) => String((await st.get('orders/rev', { type: 'json' })) ?? '0');
 const getSettings = async (st) => normalizeSettings(await st.get('tabs/settings', { type: 'json' }));
 
+// Hâlâ iş bekleyen kayıt: onay bekleyen her istek ve yolda olan (onaylanmış, teslim edilmemiş) paket.
+const isOpen = (r) => r.status === 'new' || (r.kind === 'delivery' && r.status === 'approved');
+
 // Bekleyenler + son 24 saat; daha eski ve işlenmiş istekler silinir.
 async function listItems(st) {
   const ids = await listIds(st);
@@ -23,20 +29,64 @@ async function listItems(st) {
   const keep = [];
   const drop = [];
   records.forEach((r, i) => {
-    if (r && (r.status === 'new' || now - Date.parse(r.createdAt) < KEEP_MS)) keep.push(r);
+    if (r && (isOpen(r) || now - Date.parse(r.createdAt) < KEEP_MS)) keep.push(r);
     else drop.push(ids[i]);
   });
   if (drop.length) {
-    await Promise.all(drop.flatMap((id) => [st.delete(`orders/${id}`), st.delete(`orderclaim/${id}`)]));
+    await Promise.all(drop.flatMap((id) => [
+      st.delete(`orders/${id}`), st.delete(`orderclaim/${id}`), st.delete(`orderdeliver/${id}`),
+    ]));
   }
   return keep.sort((a, b) => (a.status === 'new') - (b.status === 'new') || a.id.localeCompare(b.id)).reverse();
 }
 
-async function loadRecord(st, id) {
+async function loadAny(st, id) {
   const rec = ID_RE.test(id || '') ? await st.get(`orders/${id}`, { type: 'json' }) : null;
   if (!rec) throw new HttpError(404, 'İstek bulunamadı');
+  return rec;
+}
+
+async function loadRecord(st, id) {
+  const rec = await loadAny(st, id);
   if (rec.status !== 'new') throw new HttpError(409, 'Bu istek zaten işlendi');
   return rec;
+}
+
+const HAS_LINES = new Set(['order', 'delivery']);
+
+// Teslim edilen paket günün Ödenenler listesine yazılır. Anahtar sipariş kimliği: tekrar yazılsa da tek kayıt.
+async function writeDeliveryPaid(st, rec) {
+  const now = new Date();
+  const day = businessDay(now);
+  await st.setJSON(`tabs/paid/${day}/${rec.id}`, {
+    id: rec.id,
+    table: 'paket',
+    label: rec.label,
+    delivery: true,
+    openedAt: rec.createdAt,
+    closedAt: now.toISOString(),
+    day,
+    lines: rec.lines.map((l) => ({ itemId: l.itemId, name: l.name, price: l.price, qty: l.qty })),
+    total: rec.total,
+  });
+}
+
+// "Teslim edildi" bir kez işlenir. Önceki deneme yarıda kaldıysa (Ödenenler'e yazıldı, durum yazılamadı) tamamlanır.
+async function deliver(st, id) {
+  const rec = await loadAny(st, id);
+  if (rec.kind !== 'delivery') throw new HttpError(400, 'Bu bir paket siparişi değil');
+  if (rec.status === 'new') throw new HttpError(409, 'Önce siparişi onaylayın');
+  if (rec.status !== 'approved') throw new HttpError(409, 'Bu istek zaten işlendi');
+  if (!(await setIfAbsent(st, `orderdeliver/${rec.id}`, 'deliver'))) {
+    const current = await st.get(`orders/${rec.id}`, { type: 'json' });
+    if (current?.status === 'approved') {
+      await writeDeliveryPaid(st, current); // aynı anahtara yazar: ikinci kayıt oluşmaz
+      await decide(st, current, 'delivered');
+    }
+    throw new HttpError(409, 'Bu istek zaten işlendi');
+  }
+  await writeDeliveryPaid(st, rec);
+  return { item: await decide(st, rec, 'delivered') };
 }
 
 const STATUS_OF = { approve: 'approved', reject: 'rejected', done: 'done' };
@@ -76,6 +126,10 @@ async function act(st, body) {
   switch (body.action) {
     case 'approve': {
       const rec = await loadRecord(st, body.id);
+      if (rec.kind === 'delivery') {
+        await claim(st, rec, 'approve');
+        return { item: await decide(st, rec, 'approved') }; // paket adisyona girmez; teslimde Ödenenler'e yazılır
+      }
       if (rec.kind !== 'order') throw new HttpError(400, 'Bu bir sipariş değil');
       if (!tableIds(await getSettings(st)).includes(rec.table)) {
         throw new HttpError(409, `${rec.label} artık yok, siparişi reddedin`);
@@ -89,15 +143,23 @@ async function act(st, body) {
     }
     case 'reject': {
       const rec = await loadRecord(st, body.id);
-      if (rec.kind !== 'order') throw new HttpError(400, 'Bu bir sipariş değil');
+      if (!HAS_LINES.has(rec.kind)) throw new HttpError(400, 'Bu bir sipariş değil');
       await claim(st, rec, 'reject');
       return { item: await decide(st, rec, 'rejected') };
     }
     case 'done': {
       const rec = await loadRecord(st, body.id);
-      if (rec.kind === 'order') throw new HttpError(400, 'Siparişi onaylayın ya da reddedin');
+      if (HAS_LINES.has(rec.kind)) throw new HttpError(400, 'Siparişi onaylayın ya da reddedin');
       await claim(st, rec, 'done');
       return { item: await decide(st, rec, 'done') };
+    }
+    case 'deliver':
+      return deliver(st, body.id);
+    case 'phones': {
+      const phones = normalizePhones(body);
+      await st.setJSON('delivery/phones', phones);
+      await bumpRev(st); // diğer açık paneller de görsün
+      return { phones };
     }
     case 'features': {
       const features = normalizeFeatures(body);
@@ -127,7 +189,7 @@ async function act(st, body) {
 
 // Girişli:
 // GET  /api/orders?rev=N → { rev } ya da (rev değiştiyse) { rev, items, features }
-// POST /api/orders       → { action: approve|reject|done|features|tokens|renew, ... }
+// POST /api/orders       → { action: approve|reject|done|deliver|phones|features|tokens|renew, ... }
 export default async (req) => {
   if (!isAuthed(req)) return json(401, { error: 'Oturum geçersiz, tekrar giriş yapın' });
   const st = store();
@@ -137,8 +199,10 @@ export default async (req) => {
       const rev = await getRev(st);
       const known = new URL(req.url).searchParams.get('rev');
       if (known === rev) return json(200, { rev });
-      const [items, features] = await Promise.all([listItems(st), st.get('features', { type: 'json' })]);
-      return json(200, { rev, items, features: normalizeFeatures(features) });
+      const [items, features, phones] = await Promise.all([
+        listItems(st), st.get('features', { type: 'json' }), st.get('delivery/phones', { type: 'json' }),
+      ]);
+      return json(200, { rev, items, features: normalizeFeatures(features), phones: normalizePhones(phones) });
     }
 
     if (req.method === 'POST') {
