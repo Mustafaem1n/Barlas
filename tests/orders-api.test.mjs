@@ -36,7 +36,7 @@ test('rev değişmediyse yalnızca {rev}; değiştiyse items + features', async 
   const rec = await seed(fake);
   const full = await (await call(auth, 'GET', { query: '?rev=0' })).json();
   assert.equal(full.rev, await fake.get('orders/rev', { type: 'json' }));
-  assert.deepEqual(full.features, { freeTables: false, tableOrders: false });
+  assert.deepEqual(full.features, { freeTables: false, tableOrders: false, delivery: false });
   assert.deepEqual(full.items.map((i) => i.id), [rec.id]);
   assert.deepEqual(await (await call(auth, 'GET', { query: `?rev=${full.rev}` })).json(), { rev: full.rev });
 });
@@ -103,8 +103,8 @@ test('reject → rejected, adisyona dokunmaz; done yalnızca waiter/bill için',
 test('features kaydedilir ve normalize edilir', async () => {
   const { fake, auth } = setup();
   const r = await act(auth, { action: 'features', freeTables: true, tableOrders: 'evet' });
-  assert.deepEqual(r.data.features, { freeTables: true, tableOrders: false });
-  assert.deepEqual(await fake.get('features', { type: 'json' }), { freeTables: true, tableOrders: false });
+  assert.deepEqual(r.data.features, { freeTables: true, tableOrders: false, delivery: false });
+  assert.deepEqual(await fake.get('features', { type: 'json' }), { freeTables: true, tableOrders: false, delivery: false });
 });
 
 test('tokens: eksik masalara kod üretir, mevcutları korur; renew yalnız o masayı değiştirir', async () => {

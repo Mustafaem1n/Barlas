@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import { tableIds, tableLabel, kurus } from '../../public/shared/tabs-logic.mjs';
 
 export const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
-export const KINDS = ['order', 'waiter', 'bill'];
+export const KINDS = ['order', 'waiter', 'bill', 'delivery'];
+const HAS_LINES = new Set(['order', 'delivery']);
 const MAX_LINES = 15;
 const MAX_QTY = 20;
 const NOTE_MAX = 120;
@@ -11,7 +12,7 @@ const NOTE_MAX = 120;
 // Panelden açılıp kapatılan özellikler; kayıt yoksa ikisi de kapalı.
 export function normalizeFeatures(input) {
   const f = input && typeof input === 'object' ? input : {};
-  return { freeTables: f.freeTables === true, tableOrders: f.tableOrders === true };
+  return { freeTables: f.freeTables === true, tableOrders: f.tableOrders === true, delivery: f.delivery === true };
 }
 
 // Masa QR'ındaki gizli kod: 16 rastgele bayt, base64url (22 karakter).
@@ -46,7 +47,7 @@ function menuItems(menu) {
 export function buildOrder(input, menu) {
   const body = input && typeof input === 'object' ? input : {};
   if (!KINDS.includes(body.kind)) throw new Error('Geçersiz istek');
-  if (body.kind !== 'order') return { kind: body.kind, lines: [], note: '', total: 0 };
+  if (!HAS_LINES.has(body.kind)) return { kind: body.kind, lines: [], note: '', total: 0 };
 
   const raw = Array.isArray(body.lines) ? body.lines : [];
   if (!raw.length) throw new Error('Siparişe en az bir ürün ekleyin');
@@ -70,7 +71,44 @@ export function buildOrder(input, menu) {
   if (lines.length > MAX_LINES) throw new Error(`Bir siparişte en fazla ${MAX_LINES} farklı ürün olabilir`);
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, NOTE_MAX) : '';
   const total = lines.reduce((s, l) => s + kurus(l.price) * l.qty, 0);
-  return { kind: 'order', lines, note, total };
+  return { kind: body.kind, lines, note, total };
+}
+
+const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+const phoneDigits = (v) => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  const digits = s.replace(/\D/g, '');
+  return { normalized: (s.startsWith('+') ? '+' : '') + digits, ok: digits.length >= 10 && digits.length <= 13 };
+};
+
+// Paket siparişi veren müşterinin bilgileri (kurye bu bilgilerle gider, kasa bu numarayı arar).
+export function normalizeCustomer(input) {
+  const c = input && typeof input === 'object' ? input : {};
+  const name = clean(c.name);
+  if (name.length < 2 || name.length > 40) throw new Error('Adınızı yazın (2–40 harf)');
+  const phone = phoneDigits(c.phone);
+  if (!phone.ok) throw new Error('Geçerli bir telefon numarası yazın');
+  const address = clean(c.address);
+  if (address.length < 10 || address.length > 300) throw new Error('Açık adresinizi yazın (mahalle, sokak, numara)');
+  return { name, phone: phone.normalized, address };
+}
+
+const MAX_PEOPLE = 10;
+
+// Ayarlar'daki "aranacak numara" kişi listesi ve bugün seçili olanın sırası (-1 = seçili yok).
+export function normalizePhones(input) {
+  const p = input && typeof input === 'object' ? input : {};
+  const people = (Array.isArray(p.people) ? p.people : [])
+    .map((x) => ({ name: clean(x?.name).slice(0, 30), phone: clean(x?.phone).slice(0, 20) }))
+    .filter((x) => x.name && phoneDigits(x.phone).ok)
+    .slice(0, MAX_PEOPLE);
+  const active = Number.isInteger(p.active) && p.active >= 0 && p.active < people.length ? p.active : -1;
+  return { people, active };
+}
+
+export function activePhone(phones) {
+  const p = normalizePhones(phones);
+  return p.active >= 0 ? p.people[p.active] : null;
 }
 
 // İstanbul saatine göre YYYYMMDDHHmmss (anahtarlar zamana göre sıralansın diye).
@@ -101,12 +139,12 @@ export async function setIfAbsent(st, key, value) {
   return true;
 }
 
-export async function createRequest(st, { table, kind, lines, note, total }) {
+export async function createRequest(st, { table, label, kind, lines, note, total, customer }) {
   const now = Date.now();
   const record = {
     id: `${stamp(now)}-${crypto.randomBytes(3).toString('hex')}`,
     table,
-    label: tableLabel(table),
+    label: label || tableLabel(table),
     kind,
     lines,
     note,
@@ -114,6 +152,7 @@ export async function createRequest(st, { table, kind, lines, note, total }) {
     status: 'new',
     createdAt: new Date(now).toISOString(),
     decidedAt: null,
+    ...(customer ? { customer } : {}),
   };
   await st.setJSON(`orders/${record.id}`, record);
   await bumpRev(st);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeFeatures, newToken, TOKEN_RE, freeCount, buildOrder, findTableByToken, createRequest, listIds,
+  normalizeCustomer, normalizePhones, activePhone,
 } from '../netlify/lib/orders.mjs';
 import { store } from '../netlify/lib/store.mjs';
 import { setup } from './helpers/env.mjs';
@@ -12,8 +13,8 @@ const menu = { categories: [{ items: [
 ] }] };
 
 test('normalizeFeatures varsayılan kapalı', () => {
-  assert.deepEqual(normalizeFeatures(null), { freeTables: false, tableOrders: false });
-  assert.deepEqual(normalizeFeatures({ freeTables: true, tableOrders: 'x' }), { freeTables: true, tableOrders: false });
+  assert.deepEqual(normalizeFeatures(null), { freeTables: false, tableOrders: false, delivery: false });
+  assert.deepEqual(normalizeFeatures({ freeTables: true, tableOrders: 'x', delivery: true }), { freeTables: true, tableOrders: false, delivery: true });
 });
 
 test('newToken 22 karakter base64url ve benzersiz', () => {
@@ -76,4 +77,55 @@ test('createRequest: kayıt + liste + rev', async () => {
   await st.setJSON('orders/rev', 'x');
   await st.setJSON(`orderclaim/${r.id}`, 'approve');
   assert.equal((await listIds(st)).length, 2); // rev ve sahiplenme anahtarları sayılmaz
+});
+
+test('buildOrder: paket siparişi satırları doğrular', () => {
+  const o = buildOrder({ kind: 'delivery', lines: [{ itemId: 'cay', qty: 3 }], note: ' zil bozuk ' }, menu);
+  assert.equal(o.kind, 'delivery');
+  assert.equal(o.total, 4500);
+  assert.equal(o.note, 'zil bozuk');
+  assert.throws(() => buildOrder({ kind: 'delivery', lines: [] }, menu), /en az bir ürün/);
+});
+
+test('normalizeCustomer: zorunlu alanlar ve sınırlar', () => {
+  const c = normalizeCustomer({ name: '  Ali  Veli ', phone: '0 (532) 111-22-33', address: ' Cumhuriyet Mah. 5. Sok. No 3 ' });
+  assert.deepEqual(c, { name: 'Ali Veli', phone: '05321112233', address: 'Cumhuriyet Mah. 5. Sok. No 3' });
+  assert.equal(normalizeCustomer({ name: 'Ali', phone: '+90 532 111 22 33', address: 'x'.repeat(10) }).phone, '+905321112233');
+  assert.throws(() => normalizeCustomer(null), /Adınızı/);
+  assert.throws(() => normalizeCustomer({ name: 'A', phone: '05321112233', address: 'x'.repeat(10) }), /Adınızı/);
+  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '12345', address: 'x'.repeat(10) }), /telefon/);
+  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'kısa' }), /adres/);
+  assert.throws(() => normalizeCustomer({ name: 'Ali', phone: '05321112233', address: 'x'.repeat(301) }), /adres/);
+  assert.throws(() => normalizeCustomer({ name: 'x'.repeat(41), phone: '05321112233', address: 'x'.repeat(10) }), /Adınızı/);
+});
+
+test('normalizePhones: en çok 10 kişi, geçersizler atılır, seçim sınırda', () => {
+  assert.deepEqual(normalizePhones(null), { people: [], active: -1 });
+  const p = normalizePhones({ people: [
+    { name: ' Ahmet ', phone: '0532 111 22 33' }, { name: '', phone: '05321112233' }, { name: 'Kısa', phone: '12' }, { name: 'Mehmet', phone: '0541 000 00 00' },
+  ], active: 1 });
+  assert.deepEqual(p.people, [{ name: 'Ahmet', phone: '0532 111 22 33' }, { name: 'Mehmet', phone: '0541 000 00 00' }]);
+  assert.equal(p.active, 1);
+  assert.equal(normalizePhones({ people: p.people, active: 5 }).active, -1);
+  assert.equal(normalizePhones({ people: p.people, active: '0' }).active, -1);
+  const many = Array.from({ length: 14 }, (_, i) => ({ name: `K${i}`, phone: '05321112233' }));
+  assert.equal(normalizePhones({ people: many, active: 0 }).people.length, 10);
+});
+
+test('activePhone: seçili kişi ya da null', () => {
+  assert.equal(activePhone(null), null);
+  assert.equal(activePhone({ people: [{ name: 'A', phone: '05321112233' }], active: -1 }), null);
+  assert.deepEqual(activePhone({ people: [{ name: 'A', phone: '05321112233' }], active: 0 }), { name: 'A', phone: '05321112233' });
+});
+
+test('createRequest: paket kaydı müşteri ve etiket taşır', async () => {
+  setup();
+  const st = store();
+  const customer = { name: 'Ali', phone: '05321112233', address: 'Cumhuriyet Mah. No 3' };
+  const rec = await createRequest(st, { table: 'paket', label: 'Paket — Ali', kind: 'delivery', lines: [], note: '', total: 0, customer });
+  assert.equal(rec.label, 'Paket — Ali');
+  assert.deepEqual(rec.customer, customer);
+  const masa = await createRequest(st, { table: 's-1', kind: 'waiter', lines: [], note: '', total: 0 });
+  assert.equal(masa.label, 'Masa 1');
+  assert.equal('customer' in masa, false);
 });
